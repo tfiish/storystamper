@@ -122,7 +122,7 @@ struct GlyphPicker<Value: Hashable, Glyph: View>: View {
             .frame(height: Metrics.segmentHeight)
             .background {
                 RoundedRectangle(cornerRadius: Radius.small - BorderWidth.emphasis)
-                    .fill(Color(nsColor: .controlColor))
+                    .fill(Palette.segment)
                     .shadow(color: .black.opacity(Opacity.segmentShadow), radius: BorderWidth.hairline)
                     .opacity(isSelected ? 1 : 0)
             }

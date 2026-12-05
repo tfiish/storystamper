@@ -41,7 +41,7 @@ enum FontSample {
 
         // Drawn at 2x and labeled with the logical size, so the glyph stays
         // crisp on Retina rather than being upscaled from a 1x bitmap.
-        let scale = 2
+        let scale = 2 // check-style: allow, the bitmap's pixel density, not a drawn size
         guard let rep = NSBitmapImageRep(
             bitmapDataPlanes: nil,
             pixelsWide: Int(size.width) * scale,

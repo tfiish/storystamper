@@ -193,9 +193,9 @@ Every version from 2.1.3 on gets both a tag and a release. 2.0.0 and 2.0.1 have 
 
 ## Design system
 
-Every design value the interface draws with lives in [DesignSystem/DesignSystem.swift](Sources/StoryStamper/DesignSystem/DesignSystem.swift)—including color alpha, motion durations, stroke patterns, and named colors, not just geometry. Views contain no raw literals; if you need a value that is not there, add it there first.
+Every design value the interface draws with lives in [DesignSystem/DesignSystem.swift](Sources/StoryStamper/DesignSystem/DesignSystem.swift)—including color alpha, motion durations, stroke patterns, and named colors, not just geometry. Views contain no raw design values; if you need a value that is not there, add it there first. Arithmetic that is logic rather than design—a bitmap's pixel density, an export estimate's thresholds—is not what the rule is about.
 
-That is enforced rather than remembered. `./Scripts/check-style.sh` reads every file under `Views/` and fails on a numeric literal inside a call the interface draws with, after a drawing argument label, or in a locally declared `CGFloat` or `Double`—and on a named color hue outside `Palette`. `make-app.sh` runs it before the release build, and it costs about 40 ms. The script's own header lists what it looks at, and the one thing it cannot see—a call split across lines, which is why the argument-label rule sits alongside the call rule.
+That is enforced rather than remembered. `./Scripts/check-style.sh` reads every file under `Views/` and fails on a numeric literal anywhere inside a call the interface draws with, even one split across lines; after a drawing argument label; in a numeric constant declared in a view, typed or not, or a `CGFloat(9)`; on a named color hue or an AppKit color outside `Palette`; on a semantic font or a system font at a `TextSize`; and on `.help()`. Across all of `Sources` it also fails on a force unwrap and a debug write. `make-app.sh` runs it before the release build, and it costs about 60 ms. The script's own header lists each rule. What it cannot see is a value that never appears as a literal at the call—a number computed elsewhere and passed in—which is what review is for.
 
 | Token group | Values | Use |
 | --- | --- | --- |
@@ -205,11 +205,11 @@ That is enforced rather than remembered. `./Scripts/check-style.sh` reads every 
 | `BorderWidth` | 1, 2, 3 | Strokes and hairlines |
 | `Stroke` | named | Dash patterns |
 | `Opacity` | named | Scrims, washes, rules, borders, rings, halos |
-| `Palette` | named | Success and warning. Everything else is a system semantic |
+| `Palette` | named | Success and warning, and the two AppKit colors SwiftUI has no name for. Everything else is a system semantic |
 | `Motion` | named | Animation and hover-delay durations |
 | `FocusHalo` | named | The focus indicator for self-drawn controls |
 | `IconSize` | 9, 14, 16, 26, 34, 44 | Glyphs, including font specimens |
-| `Interaction` | named | Snap tolerance and arrow-key steps |
+| `Interaction` | named | Snap tolerance, arrow-key steps, and the scrubber's floor |
 | `Metrics` | named | Component sizes: sidebars, swatch, readout, sheets |
 | `Instagram` | named | Where Instagram's UI covers a Story |
 
@@ -217,9 +217,9 @@ Use the `Font` helpers (`.appSmall`, `.appSmallDigits`, `.appRegular`, `.appTitl
 
 Icon sizes are deliberately a separate scale from text: glyphs are balanced optically against their surroundings. A `.font(.system(size:))` on an `Image` is fine; on a `Text` it is not.
 
-Two literals are allowed, and only two: `spacing: 0`, which means "no gap" structurally rather than picking a value off the scale, and `opacity(flag ? 1 : 0)`, which is fully on or fully off rather than an alpha. The checker knows about both, and about nothing else.
+Two literals are allowed, and only two: `spacing: 0`, which means "no gap" structurally rather than picking a value off the scale, and `opacity(flag ? 1 : 0)`, which is fully on or fully off rather than an alpha. The checker knows about both. A line the checker catches that is logic rather than design carries `// check-style: allow, <why>` at its end, and the reason is not optional; there is one, on `FontSample`'s pixel density.
 
-Color works the other way round from the numbers: reach for a system semantic first. `.primary`, `.secondary`, `.tertiary`, `.tint`, and `Color.accentColor` already track appearance, contrast settings, and the user's accent choice, and a named color cannot. `Palette` exists only for the two meanings no system semantic carries—success and warning. `Color.black` and `Color.white` are exempt from the checker because over video they are absolute colors rather than theme ones: a scrim is black because it is darkening pixels, not because the interface is in light mode.
+Color works the other way round from the numbers: reach for a system semantic first. `.primary`, `.secondary`, `.tertiary`, `.tint`, and `Color.accentColor` already track appearance, contrast settings, and the user's accent choice, and a named color cannot. `Palette` exists only for the two meanings no system semantic carries—success and warning—and to name the two AppKit colors SwiftUI has no name for, so a view never reaches into AppKit. `Color.black` and `Color.white` are exempt from the checker because over video they are absolute colors rather than theme ones: a scrim is black because it is darkening pixels, not because the interface is in light mode.
 
 The emphasis ramp is convention rather than token, because SwiftUI's hierarchical styles cannot be stored and passed around without losing what makes them work: `.primary` for content, `.secondary` for hints, captions, and readouts, `.tertiary` for text that should be findable but never read—which in practice is the version label alone.
 

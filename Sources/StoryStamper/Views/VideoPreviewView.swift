@@ -22,7 +22,7 @@ struct VideoPreviewView: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Color(nsColor: .underPageBackgroundColor)
+                Palette.backdrop
                 if project.video != nil {
                     previewCanvas
                 } else {
@@ -276,10 +276,10 @@ struct VideoPreviewView: View {
 
                         // Snap each axis independently to the midline, using a
                         // threshold expressed in screen points.
-                        let snapX = abs(proposed.x - 0.5) * frameRect.width < Interaction.snapTolerance
-                        let snapY = abs(proposed.y - 0.5) * frameRect.height < Interaction.snapTolerance
-                        if snapX { proposed.x = 0.5 }
-                        if snapY { proposed.y = 0.5 }
+                        let snapX = abs(proposed.x - Framing.centered) * frameRect.width < Interaction.snapTolerance
+                        let snapY = abs(proposed.y - Framing.centered) * frameRect.height < Interaction.snapTolerance
+                        if snapX { proposed.x = Framing.centered }
+                        if snapY { proposed.y = Framing.centered }
                         if snapX != snappedToCenterX { snappedToCenterX = snapX }
                         if snapY != snappedToCenterY { snappedToCenterY = snapY }
 
@@ -489,6 +489,6 @@ private struct TransportBar: View {
     }
 
     private var duration: Double {
-        max(project.video?.duration ?? 0, 0.01)
+        max(project.video?.duration ?? 0, Interaction.scrubFloor)
     }
 }

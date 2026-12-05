@@ -122,6 +122,12 @@ enum Palette {
     static let success = Color.green
     /// A failure, anywhere it is shown.
     static let warning = Color.orange
+    /// Around the video in the preview. AppKit's under-page color, which
+    /// SwiftUI has no name for: still a system semantic that tracks
+    /// appearance, named here so a view never reaches into AppKit for one.
+    static let backdrop = Color(nsColor: .underPageBackgroundColor)
+    /// The selected segment's fill, as AppKit's own segmented control draws it.
+    static let segment = Color(nsColor: .controlColor)
 }
 
 // MARK: - Motion
@@ -194,6 +200,9 @@ enum Interaction {
     static let nudgeFine: CGFloat = 0.002
     /// Shift-arrow step, for crossing the frame quickly.
     static let nudgeCoarse: CGFloat = 0.02
+    /// The shortest range the scrubber is given, in seconds, so a clip that
+    /// reports no duration still yields a slider with somewhere to go.
+    static let scrubFloor: Double = 0.01
 }
 
 // MARK: - Component sizes
