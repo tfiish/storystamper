@@ -2,6 +2,10 @@
 
 Purpose of this document: a human-readable record of user-visible changes per version. Newest first.
 
+## 2.4.1 — 2026-12-05
+
+- **Videos recorded with spatial audio export again.** A recent iPhone saves a second, spatial audio track beside the ordinary stereo one, and every export of such a clip stopped with Export Failed and a wall of FFmpeg output about "codec none in stream #2". The export now carries the stereo track and leaves the spatial one behind, which an MP4 for a Story could not have held anyway. This was not new in 2.4.0—those clips have never exported—and it had nothing to do with cropping or with leaving the text empty.
+
 ## 2.4.0 — 2026-12-05
 
 - **The Export button says what size it will export at, and lets you change it.** It reads Export (1080p) or Export (Original Quality), and the arrow on its right edge opens the two choices, each with a line saying what it costs: 1080p is faster and is all Instagram shows, and Original Quality is slower and makes a larger file. Picking one does not start an export, and the button stays on whatever you picked last.

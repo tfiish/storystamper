@@ -155,7 +155,11 @@ enum VideoExporter {
         args += ["-filter_complex", filter, "-map", "[v]"]
 
         if hasAudio {
-            args += ["-map", "0:a?"]
+            // The first audio stream only, which is the one the probe judged.
+            // A recent iPhone records a second, spatial track (`apac`) beside
+            // the stereo AAC; FFmpeg cannot name its codec, and mapping every
+            // audio stream handed MP4 one it refuses to write a header for.
+            args += ["-map", "0:a:0?"]
         }
 
         if useHardwareEncoder {
