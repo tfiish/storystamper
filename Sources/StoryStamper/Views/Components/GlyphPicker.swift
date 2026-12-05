@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// A row of glyphs where exactly one is chosen: font, alignment, and theme.
+/// A row of glyphs where exactly one is chosen: font, alignment, frame, and
+/// theme.
 ///
 /// Hand-built rather than a `Picker(.segmented)` for three reasons a segmented
 /// picker cannot give us. It reduces a `Text` to a plain segment label and

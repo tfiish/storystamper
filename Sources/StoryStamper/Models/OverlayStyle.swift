@@ -102,7 +102,8 @@ enum TextAlignmentChoice: String, Codable, CaseIterable, Identifiable, Sendable 
         }
     }
 
-    /// The picker shows only the glyph, so this is what a screen reader reads.
+    /// The picker shows only the glyph, so this is the caption under it and
+    /// what a screen reader reads.
     var displayName: String {
         switch self {
         case .left: return "Left"

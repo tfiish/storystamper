@@ -13,12 +13,12 @@ struct StyleSidebarView: View {
             Form {
                 // Nothing in here means anything without a video: a block is
                 // placed against the video's frame, and no overlay renders
-                // until one is loaded. Better to grey the lot than to let
+                // until one is loaded. Better to gray the lot than to let
                 // someone style an overlay that does not exist.
                 //
                 // Disabled per section rather than on the Form, because
                 // disabling the Form disables its scroll view too—so at a
-                // short window the greyed-out panel could not be scrolled to
+                // short window the grayed-out panel could not be scrolled to
                 // see the rest of itself, which reads as broken rather than
                 // as unavailable.
                 textSection.disabled(noVideo)
@@ -47,7 +47,7 @@ struct StyleSidebarView: View {
             // Always present, even at one block: it used to appear when the
             // second block did, shifting every control below it. Disabled
             // controls that stay put beat controls that move.
-            Picker("Block", selection: $project.selectedIndex) {
+            Picker("Block", selection: blockSelection) {
                 ForEach(Array(project.blocks.enumerated()), id: \.element.id) { index, _ in
                     Text("Block \(index + 1)").tag(index)
                 }
@@ -194,8 +194,8 @@ struct StyleSidebarView: View {
                 .disabled(!project.canExport)
 
                 if project.video == nil {
-                    // "Open", not "Load": the same verb the drop screen, the
-                    // File menu, and the open panel all use for this action.
+                    // "Open", not "Load": the same verb the File menu and the
+                    // open panel use for this action.
                     footerHint("Open a video to enable these controls.")
                 } else if !project.hasSomethingToExport {
                     // Not shown while a Story frame is cropping the video:
@@ -204,6 +204,15 @@ struct StyleSidebarView: View {
                 }
             }
         }
+    }
+
+    /// Reads the selected block, and writes through `selectBlock` so a pick
+    /// here is a selection on the preview too.
+    private var blockSelection: Binding<Int> {
+        Binding(
+            get: { project.selectedIndex },
+            set: { project.selectBlock($0) }
+        )
     }
 
     /// On when `choice` is the current size. Turning one on selects it;

@@ -3,9 +3,9 @@ import SwiftUI
 /// The app's own tooltip.
 ///
 /// `.help()` routes through AppKit's tooltip manager, whose delay is roughly a
-/// second and is not settable through any public API. Every named control here
-/// draws its own instead, so hovering feels the same everywhere rather than
-/// fast on some controls and sluggish on others.
+/// second and is not settable through any public API. `IconButton`, the one
+/// control with no other way to say what it is, draws this instead, so the
+/// delay is `Motion.tooltipDelay` rather than whatever AppKit allows.
 private struct HoverLabelModifier: ViewModifier {
     let text: String
     let edge: VerticalEdge

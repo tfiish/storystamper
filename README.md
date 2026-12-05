@@ -6,7 +6,7 @@ A single-purpose macOS utility: drop in a vertical video, type up to three short
 
 ## What it's for
 
-Story Stamper exists for one workflow: stamping a video with text before you schedule it to your Instagram story from Meta Business Suite. Scheduling tools let you upload a video, but not add Story-style text to it, so the usual workaround is to move the clip onto a phone, add text in the Instagram app, save it back, and pull it off again. This skips all of that. It adds text, crops a horizontal clip to a vertical one when it has to, and stops there—no trimming, no filters, no stickers. It is extremely lightweight, and intentionally feature-poor, to allow you to quickly process a batch of videos in this one specific way.
+Story Stamper exists for one workflow: stamping a video with text before you schedule it to your Instagram Story from Meta Business Suite. Scheduling tools let you upload a video, but not add Story-style text to it, so the usual workaround is to move the clip onto a phone, add text in the Instagram app, save it back, and pull it off again. This skips all of that. It adds text, crops a horizontal clip to a vertical one when it has to, and stops there—no trimming, no filters, no stickers. It is extremely lightweight, and intentionally feature-poor, to allow you to quickly process a batch of videos in this one specific way.
 
 ## How you're meant to use it
 
@@ -16,17 +16,17 @@ This is not a downloadable installer, and it is not a command-line tool. You clo
 
 Story Stamper collects nothing, sends nothing, and needs no account. This is verifiable in the source, not just a promise:
 
-- **No networking of any kind.** The app contains no HTTP client and no sockets, and never makes a request. The only URL anywhere in it is the link to this repository in the About box, which opens in your browser if you click it. It imports only Apple's own frameworks—AppKit, SwiftUI, AVFoundation, Core Graphics, and Foundation—and has zero third-party dependencies ([Package.swift](Package.swift) declares none).
+- **No networking of any kind.** The app contains no HTTP client and no sockets, and never makes a request. The only URL anywhere in it is the link to this repository in the About box, which opens in your browser if you click it. It imports only Apple's own frameworks and has zero third-party dependencies ([Package.swift](Package.swift) declares none).
 - **No analytics, telemetry, crash reporting, or update checks.**
 - **Your video never leaves your Mac.** It is read from the location you choose, and the finished file is written where you tell it to go. Nothing else touches it.
-- **The only things written outside your export** are your preferences in `UserDefaults` (font, size, colors, background, padding, alignment, appearance, sidebar width, and export size) and, during an export, a temporary folder holding the overlay PNG and the in-progress encode. That folder is deleted when the export finishes; quitting moves anything left aside instantly, and the next launch clears it in the background, so a crash cannot leave anything behind.
+- **The only things written outside your export** are your preferences in `UserDefaults` (font, size, colors, background, padding, alignment, appearance, the Area Guides toggle, sidebar width, export size, and what Return does after an export) and, during an export, a temporary folder holding the overlay PNG and the in-progress encode. That folder is deleted when the export finishes; quitting moves anything left aside instantly, and the next launch clears it in the background, so a crash cannot leave anything behind.
 - **Your story text is never saved to disk**, by design—it lives only in memory during the session.
 
 The one external program involved is FFmpeg, which runs locally on your machine to encode the video. It is invoked directly as a subprocess with an argument list, never through a shell.
 
 ## Installing it on your Mac
 
-**Prerequisites.** macOS 14 or later, and Xcode 16 or later (or just the Command Line Tools, which you can get with `xcode-select --install`). Export also needs FFmpeg, which is a one-time install via [Homebrew](https://brew.sh):
+**Prerequisites.** macOS 14 or later, and Xcode 26 or later (or just the Command Line Tools of the same version, which you can get with `xcode-select --install`). The source needs Swift 6.2, which Xcode 26 was the first to ship. Export also needs FFmpeg, which is a one-time install via [Homebrew](https://brew.sh):
 
 ```bash
 brew install ffmpeg
@@ -77,7 +77,7 @@ Everything above is also in the menu bar, with shortcuts: Command-O to open or r
 
 ***
 
-## Info for nerds 
+## Info for nerds
 
 ### Project layout
 See [DEVELOPING.md](DEVELOPING.md) for the file-by-file map, the headless smoke test, and release notes in [CHANGELOG.md](CHANGELOG.md).
@@ -96,12 +96,12 @@ The app icon is generated from [Scripts/make-icon.swift](Scripts/make-icon.swift
 
 ### How the renderer works
 
-The core design goal is that the export matches the preview exactly, so both are fed by the same pixels:
+The core design goal is that the export matches the preview exactly. The two share code and math, not bitmaps:
 
-1. **Core Graphics renders each text block once**—font, color, alignment, rounded background box, and drop shadow (when there is no box)—at full source-video resolution ([OverlayRenderer.swift](Sources/StoryStamper/Rendering/OverlayRenderer.swift)).
-2. **The preview displays those same bitmaps**, scaled into the aspect-fit video rect. Each block's position is stored in normalized (0...1) coordinates of the frame that is kept, so resizing the window never moves the exported text. When a horizontal video is cropped, that frame is the 9:16 slice rather than the whole video, and text is sized and placed against the slice.
-3. **On export**, FFmpeg crops to the chosen frame first, if there is one, so nothing downstream touches pixels that are being thrown away. Every block is composited onto one transparent canvas at full frame size, saved as a temporary PNG, and FFmpeg overlays it at (0, 0) for the whole duration ([VideoExporter.swift](Sources/StoryStamper/Export/VideoExporter.swift)).
-4. Output is H.264 plus AAC audio in an MP4 with `+faststart`. Dimensions, frame rate, and audio come straight from the source. Temporary files are deleted afterward.
+1. **Core Graphics draws each text block**—font, color, alignment, rounded background box, and drop shadow (when there is no box)—through one renderer that the preview and the exporter both call ([OverlayRenderer.swift](Sources/StoryStamper/Rendering/OverlayRenderer.swift)). Sizes are authored against a 1080-wide frame and scaled by the frame's narrow side, so a block takes up the same fraction of the frame at any resolution, and the same placement math positions it in both.
+2. **The preview rasterizes each block at the size of the frame that is kept**, and scales the result into the aspect-fit video rect. Each block's position is stored in normalized (0...1) coordinates of that frame, so resizing the window never moves the exported text. When a horizontal video is cropped, the frame is the 9:16 slice rather than the whole video, and text is sized and placed against the slice.
+3. **On export**, the exporter rasterizes every block again at the output size, so text is drawn once at the size it will be seen at rather than drawn large and resampled. FFmpeg crops to the chosen frame first, if there is one, so nothing downstream touches pixels that are being thrown away, and then scales to the output size if that is smaller. The blocks are composited onto one transparent canvas at the output size, saved as a temporary PNG, and FFmpeg overlays it at (0, 0) for the whole duration ([VideoExporter.swift](Sources/StoryStamper/Export/VideoExporter.swift)).
+4. Output is H.264 plus AAC audio in an MP4 with `+faststart`. By default the kept frame is scaled down until its narrow side is 1080—a 1080-wide Story frame, for a vertical video—and is never enlarged; Original Quality leaves the kept frame at its own size, which is the source's unless the video was cropped. The frame rate comes from the source. Audio that is already AAC is copied untouched, and anything else is re-encoded to AAC. Temporary files are deleted afterward.
 
 Encoding uses Apple's hardware encoder (`h264_videotoolbox`) whenever the installed FFmpeg provides it, which on Apple Silicon is dramatically faster than software encoding—a 38-second 4K clip exports in about 20 seconds instead of over ten minutes. Builds without it fall back to libx264 automatically. Audio is remuxed untouched when the source is already AAC, avoiding a needless re-encode.
 

@@ -1,7 +1,7 @@
 import Foundation
 
-/// Wraps a Process so it can cross into a @Sendable cancellation handler.
-/// Process is thread-safe for terminate().
+/// Wraps a Process so it can cross into a @Sendable cancellation handler,
+/// which only ever asks whether it is running and for its process identifier.
 private final class ProcessBox: @unchecked Sendable {
     let process: Process
     init(_ process: Process) { self.process = process }
@@ -91,7 +91,7 @@ enum FFmpegService {
 
     /// Runs FFmpeg, reporting progress as a 0...1 fraction parsed from the
     /// machine-readable `-progress` stream, which emits roughly twice a
-    /// second. Cancelling the surrounding Task terminates the process.
+    /// second. Canceling the surrounding Task stops the process.
     static func run(
         executable: URL,
         arguments: [String],
@@ -145,7 +145,17 @@ enum FFmpegService {
                     continuation.resume()
                 }
                 do {
+                    // The cancellation handler below can only stop a process
+                    // that is running, so a cancel that arrived during the
+                    // overlay render or the encoder probe would otherwise
+                    // launch the whole encode with nobody watching it.
+                    try Task.checkCancellation()
                     try process.run()
+                    // And one that landed between that check and the launch
+                    // found nothing to stop, so it is caught here.
+                    if Task.isCancelled {
+                        stop(box)
+                    }
                 } catch {
                     process.terminationHandler = nil
                     continuation.resume(throwing: error)
@@ -160,9 +170,18 @@ enum FFmpegService {
                 )
             }
         } onCancel: {
-            if box.process.isRunning {
-                box.process.terminate()
-            }
+            stop(box)
         }
+    }
+
+    /// Stops a canceled encode outright. Not `terminate()`: that sends
+    /// SIGTERM, which is a request, and FFmpeg 7.1 run with `-nostdin`
+    /// answers it by finishing the whole encode and only then exiting. Asking
+    /// nicely would buy nothing anyway—a canceled encode is staged in scratch
+    /// and deleted, never promoted—and stopping it before this returns means a
+    /// quit cannot leave the process running behind the app.
+    private static func stop(_ box: ProcessBox) {
+        guard box.process.isRunning else { return }
+        kill(box.process.processIdentifier, SIGKILL)
     }
 }

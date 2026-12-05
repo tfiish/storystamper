@@ -18,17 +18,12 @@ enum TextSize {
 }
 
 extension Font {
-    /// Secondary chrome: slider readouts, hints, captions, the version label.
+    /// Secondary chrome: hints, captions, and the version label.
     static let appSmall = Font.system(size: TextSize.small)
     /// Numbers that update in place, so digits keep a constant width.
     static let appSmallDigits = Font.system(size: TextSize.small).monospacedDigit()
     /// Body copy and text input.
     static let appRegular = Font.system(size: TextSize.regular)
-    /// Emphasis at body size: a run of copy that needs weight without leaving
-    /// the paragraph it sits in. Not a heading—`.appTitle` owns those,
-    /// including every sheet title. Both comments used to claim sheet titles,
-    /// which is how two of the four ended up 3 points smaller than the rest.
-    static let appRegularBold = Font.system(size: TextSize.regular, weight: .semibold)
     /// Prominent headings, and the only font a sheet title takes.
     static let appTitle = Font.system(size: TextSize.title, weight: .semibold)
     /// Supporting copy under a display line: heading size without the weight,
@@ -87,7 +82,7 @@ enum FocusHalo {
 /// These are independent by design. Where two happen to hold the same number
 /// today that is a coincidence, not a duplication—do not collapse them.
 enum Opacity {
-    /// Dark backing behind a control, or a drop shadow, over video.
+    /// A drop shadow over video, such as the one under a snapped midline.
     static let scrim: Double = 0.5
     /// Large dimmed region that must stay see-through, such as a safe-area zone.
     static let wash: Double = 0.25
@@ -180,7 +175,6 @@ enum IconSize {
     static let badge: CGFloat = 9
     /// A letterform specimen inside a segmented control.
     static let sample: CGFloat = 14
-    static let small: CGFloat = 12
     static let medium: CGFloat = 16
     static let large: CGFloat = 26
     static let status: CGFloat = 34
@@ -211,9 +205,9 @@ enum Interaction {
 /// measure and a progress bar are not the same thing because they happen to
 /// be equally wide.
 enum Metrics {
-    /// The source sidebar is fixed and deliberately narrow: it holds four
-    /// lines of metadata and two toggles, and every point it gives up goes to
-    /// the preview, which is the thing being judged.
+    /// The source sidebar is fixed and deliberately narrow: it holds two
+    /// lines of metadata and a handful of short controls, and every point it
+    /// gives up goes to the preview, which is the thing being judged.
     static let sourceSidebarWidth: CGFloat = 200
     /// The style sidebar is user-resizable within these bounds. Below the
     /// lower bound the slider-plus-readout rows start wrapping; above the

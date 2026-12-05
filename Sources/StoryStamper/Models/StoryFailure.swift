@@ -6,8 +6,7 @@ import Foundation
 /// a probe error went to an alert, an export error went to a sheet as a bare
 /// string, and only the sheet let you select the text—which was backwards,
 /// since FFmpeg's messages are the ones worth pasting into a bug report.
-struct StoryFailure: Identifiable, Equatable {
-    let id = UUID()
+struct StoryFailure: Equatable {
     /// Title Case, matching macOS alert convention, and specific where being
     /// specific helps.
     let title: String

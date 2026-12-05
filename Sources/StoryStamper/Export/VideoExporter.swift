@@ -107,8 +107,8 @@ enum VideoExporter {
     /// portrait videos stay portrait. Because the pixels are now physically
     /// upright, the source's display-matrix side data must be deleted—FFmpeg 7
     /// otherwise carries it into the output, and players would rotate the
-    /// frame a second time. The crop filter is a no-op for even dimensions and
-    /// only exists so the encoder never rejects an odd size.
+    /// frame a second time. The closing crop filter is a no-op for even
+    /// dimensions and only exists so the encoder never rejects an odd size.
     ///
     /// Scaling, when asked for, happens before the overlay so the text is
     /// composited at its final size and never resampled. Cropping to a chosen

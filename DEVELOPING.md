@@ -70,7 +70,7 @@ Sources/StoryStamper/
 ├── SmokeTest.swift              Headless end-to-end export
 ├── DesignSystem/
 │   └── DesignSystem.swift       Every number the interface draws with
-├── Models/                      Value types. No behavior beyond their own data.
+├── Models/                      Value types. Little behavior beyond their own data.
 │   ├── OverlayStyle.swift       Codable style settings + font/color/alignment enums
 │   ├── OverlayBlock.swift       One block: content, style, normalized center
 │   ├── RenderedOverlay.swift    A rasterized block, and one placed for compositing
@@ -80,7 +80,7 @@ Sources/StoryStamper/
 │   ├── Framing.swift            Which slice of the source is kept, and the math
 │   ├── ExportResolution.swift   Story frame or original quality, and the math
 │   ├── ExportCompletionAction.swift  Done or Clear Video: what Return presses
-│   ├── StoryFailure.swift       Anything that went wrong, in one shape
+│   └── StoryFailure.swift       Anything that went wrong, in one shape
 ├── State/
 │   └── StoryProject.swift       @Observable source of truth: video, framing,
 │                                playback, text blocks (up to three), selection,
@@ -109,12 +109,12 @@ Sources/StoryStamper/
     ├── AboutView.swift          What the app is for, with a repository link
     └── Components/              Shared UI. Reach for one of these before writing
         ├── GlyphPicker.swift    Segmented glyph control: caption, focus, keys
-        ├── SliderRow.swift      Labelled slider plus fixed-width readout
+        ├── SliderRow.swift      Labeled slider plus fixed-width readout
         ├── ColorRow.swift       Preset swatches plus the system color picker
         ├── IconButton.swift     Icon-only button; label is required, not optional
         ├── BarStrip.swift       Pinned bar-material strip (both footers, transport)
         ├── SidebarSplitter.swift  Draggable divider for the style sidebar
-        ├── SheetChrome.swift    Title, padding, base font, and width for all four
+        ├── SheetChrome.swift    Title, padding, base font, and width for every sheet
         ├── HoverLabel.swift     The app's own tooltip; .help() is banned
         ├── FocusHaloModifier.swift  Keyboard-focus ring for self-drawn controls
         ├── Announcement.swift   Speaks a state change VoiceOver cannot infer
@@ -199,7 +199,7 @@ That is enforced rather than remembered. `./Scripts/check-style.sh` reads every 
 
 | Token group | Values | Use |
 | --- | --- | --- |
-| `TextSize` | 10, 13, 16 | The only permitted text sizes |
+| `TextSize` | 10, 13, 16, 28 | The only permitted text sizes |
 | `Spacing` | 2, 4, 8, 12, 16, 24 | A 4-point grid for all gaps and insets |
 | `Radius` | 6, 12 | Corner radii |
 | `BorderWidth` | 1, 2, 3 | Strokes and hairlines |
@@ -208,12 +208,12 @@ That is enforced rather than remembered. `./Scripts/check-style.sh` reads every 
 | `Palette` | named | Success and warning. Everything else is a system semantic |
 | `Motion` | named | Animation and hover-delay durations |
 | `FocusHalo` | named | The focus indicator for self-drawn controls |
-| `IconSize` | 9, 12, 14, 16, 26, 34, 44 | Glyphs, including font specimens |
+| `IconSize` | 9, 14, 16, 26, 34, 44 | Glyphs, including font specimens |
 | `Interaction` | named | Snap tolerance and arrow-key steps |
 | `Metrics` | named | Component sizes: sidebars, swatch, readout, sheets |
 | `Instagram` | named | Where Instagram's UI covers a Story |
 
-Use the `Font` helpers (`.appSmall`, `.appSmallDigits`, `.appRegular`, `.appRegularBold`, `.appTitle`) rather than SwiftUI's semantic styles, whose sizes fall off the scale (`.callout` is 12 pt, `.title3` is 15 pt).
+Use the `Font` helpers (`.appSmall`, `.appSmallDigits`, `.appRegular`, `.appTitle`, `.appSubtitle`, `.appDisplay`) rather than SwiftUI's semantic styles, whose sizes fall off the scale (`.callout` is 12 pt, `.title3` is 15 pt).
 
 Icon sizes are deliberately a separate scale from text: glyphs are balanced optically against their surroundings. A `.font(.system(size:))` on an `Image` is fine; on a `Text` it is not.
 
@@ -227,7 +227,7 @@ The emphasis ramp is convention rather than token, because SwiftUI's hierarchica
 
 Two shapes, deliberately. About is a document: fixed measure, left-aligned, a divider under the title. The export and failure sheets are outcomes: centered on an icon, sized to their content, because "Export Complete" and a 300-character FFmpeg error have no business being the same width.
 
-Everything else about them is shared, and lives in [`SheetChrome.swift`](Sources/StoryStamper/Views/Components/SheetChrome.swift). Use `SheetTitle` for the heading and `.sheetChrome(width:)` for the frame; pass a width for a document, omit it for a status sheet. All four dismiss with a button reading **Done**.
+Everything else about them is shared, and lives in [`SheetChrome.swift`](Sources/StoryStamper/Views/Components/SheetChrome.swift). Use `SheetTitle` for the heading and `.sheetChrome(width:)` for the frame; pass a width for a document, omit it for a status sheet. Wherever dismissing is all a button does, it reads **Done**.
 
 ### The one `NSAlert`, and why it stays
 
@@ -235,7 +235,7 @@ Quitting asks with an `NSAlert` ([StoryStamperApp.swift](Sources/StoryStamper/St
 
 `windowShouldClose` is the only hook that can call off a close before AppKit performs it, and it has to answer `Bool` synchronously. A SwiftUI sheet cannot: presenting one returns immediately and the answer arrives later, by which point the window has gone. `NSAlert.runModal` runs its own modal loop and returns the answer, which is exactly the shape the hook needs. See [WindowCloseGuard.swift](Sources/StoryStamper/Support/WindowCloseGuard.swift) for why that hook and no other.
 
-So the split is between two different questions, not two different opinions about presentation: **a failure is something the app is telling you, and it goes in a sheet; a quit is something the app is asking you before it stops existing, and it blocks.** The "one error, one place" invariant below is about failures, and it still holds without exception—no failure anywhere reaches an alert.
+So the split is between two different questions, not two different opinions about presentation: **a failure is something the app is telling you, and it goes in a sheet; a quit is something the app is asking you before it stops existing, and it blocks.** The "one error, one place" invariant above is about failures, and it still holds without exception—no failure anywhere reaches an alert.
 
 The alternative is to stop vetoing the close, let the window go, defer termination with `.terminateLater`, and drive a sheet on a window that is on its way out. That is materially more machinery on the quit path in exchange for typography, and rule zero is not on its side. Do not "fix" this without reading this paragraph first.
 
@@ -255,7 +255,7 @@ One action, one name, wherever it is reached from—the control, the menu item, 
 | Export | **Export Video** in the menu and the save panel. The button swaps the noun for the size it will use: **Export (1080p)** or **Export (Original Quality)** |
 | Choose the size an export is made at | **Export Size** |
 
-**No trailing ellipses.** The platform convention would put one on every command that opens a panel, and five of this app's dozen commands do. A screen of trailing dots reads as noise rather than as a promise, so the convention is declined deliberately—not overlooked. An audit that rediscovers this should leave it alone.
+**No trailing ellipses.** The platform convention would put one on every command that opens a panel, and several of this app's dozen commands do. A screen of trailing dots reads as noise rather than as a promise, so the convention is declined deliberately—not overlooked. An audit that rediscovers this should leave it alone.
 
 The object is a **block**: Title Case in a control label or menu item, lowercase in a sentence. Not "text block"—the section is already called Story Text and the menu is already called Text, so the noun was carrying the word twice. Instagram's **Story** is capitalized, always.
 

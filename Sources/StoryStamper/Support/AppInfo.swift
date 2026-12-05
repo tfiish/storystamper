@@ -7,6 +7,9 @@ enum AppInfo {
     static let displayName = "Story Stamper"
     static let developmentVersion = "2.4.3"
     static let repositoryURL = URL(string: "https://github.com/tfiish/storystamper")
+    /// The repository as a link reads in a sentence: the URL without its
+    /// scheme. Derived, so the text and its destination cannot disagree.
+    static let repositoryLabel = repositoryURL.map { ($0.host() ?? "") + $0.path() }
 
     static var version: String {
         let bundled = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String

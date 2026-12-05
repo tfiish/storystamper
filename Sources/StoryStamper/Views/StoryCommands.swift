@@ -23,9 +23,9 @@ struct StoryCommands: Commands {
         //
         // No trailing ellipsis, here or anywhere else. The platform
         // convention would put one on every command that opens a panel, and
-        // this app deliberately does not: there are five of them, they are
-        // the most-used commands in a utility with barely a dozen, and a
-        // screen of trailing dots reads as noise rather than as a promise.
+        // this app deliberately does not: they are the most-used commands in
+        // a utility with barely a dozen, and a screen of trailing dots reads
+        // as noise rather than as a promise.
         CommandGroup(replacing: .newItem) {
             Button(project.video == nil ? "Open Video" : "Replace Video") {
                 project.chooseVideo()
@@ -68,7 +68,7 @@ struct StoryCommands: Commands {
             Divider()
 
             ForEach(Array(project.blocks.enumerated()), id: \.element.id) { index, _ in
-                Button("Select Block \(index + 1)") { project.selectedIndex = index }
+                Button("Select Block \(index + 1)") { project.selectBlock(index) }
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
             }
         }

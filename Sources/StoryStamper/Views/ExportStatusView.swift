@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// Sheet shown while an export runs, and after it finishes. A failed export

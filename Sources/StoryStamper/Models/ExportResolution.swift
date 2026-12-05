@@ -6,7 +6,7 @@ import CoreGraphics
 /// therefore spends minutes of the user's time and hundreds of megabytes of
 /// their upload on pixels the destination throws away, which is precisely the
 /// kind of cost rule zero exists to refuse.
-enum ExportResolution: String, Codable, CaseIterable, Identifiable, Sendable {
+enum ExportResolution: String, CaseIterable, Identifiable, Sendable {
     /// Match the source exactly.
     case source
     /// Fit to a 1080-wide Story frame. Never upscales.

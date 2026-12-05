@@ -22,7 +22,7 @@ struct StoryStamperApp: App {
     /// utility, and a second window would fight the first over the shared
     /// style preferences.
     var body: some Scene {
-        Window("Story Stamper", id: "main") {
+        Window(AppInfo.displayName, id: "main") {
             MainWindowView()
         }
         .defaultSize(width: Metrics.defaultWindowWidth, height: Metrics.defaultWindowHeight)
@@ -30,8 +30,7 @@ struct StoryStamperApp: App {
     }
 }
 
-/// When launched from `swift run` (a bare executable, not an .app bundle), the
-/// process starts as a background app; promote it so the window fronts.
+/// Launch housekeeping and the quit guard.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Kept alive here, because the window it guards holds its delegate
@@ -42,6 +41,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var quitConfirmed = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Launched from `swift run` (a bare executable, not an .app bundle),
+        // the process starts as a background app; promote it so the window
+        // fronts.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         StoryProject.shared.appearance.apply()
@@ -108,7 +110,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Asks before throwing away work in progress, and answers true when there
-    /// is nothing to lose. Cancelling a running export is part of saying yes.
+    /// is nothing to lose. Canceling a running export is part of saying yes.
     private func confirmQuit() -> Bool {
         let project = StoryProject.shared
 
@@ -129,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // here that quitting actually destroys.
             return confirm(
                 title: "Quit \(AppInfo.displayName)?",
-                message: "Your story text will be discarded. Your font, colors, background, and padding are kept.",
+                message: "Your story text will be discarded. Your text styling is kept.",
                 confirmTitle: "Quit"
             )
         }

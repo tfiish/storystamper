@@ -70,7 +70,7 @@ private struct SwatchButton: View {
         .focused($focused)
         .focusEffectDisabled()
         .focusHalo(focused, shape: Circle())
-        // No hover label: the swatch shows the colour, and the ring and tick
+        // No hover label: the swatch shows the color, and the ring and tick
         // show which one is on, so naming it on hover only repeated them.
         .accessibilityLabel(preset.name)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])

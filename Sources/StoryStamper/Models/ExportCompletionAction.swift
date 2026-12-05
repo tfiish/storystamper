@@ -7,7 +7,7 @@ import Foundation
 /// dropped straight in—worth a setting for anyone stamping a batch, and wrong
 /// as a default for anyone who exports and then wants to tweak and export
 /// again.
-enum ExportCompletionAction: String, Codable, CaseIterable, Identifiable, Sendable {
+enum ExportCompletionAction: String, Identifiable, Sendable {
     case done
     case clearVideo
 

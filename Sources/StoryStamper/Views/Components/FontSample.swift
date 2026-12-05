@@ -39,7 +39,7 @@ enum FontSample {
         let size = CGSize(width: ceil(measured.width) + 2, height: ceil(measured.height))
         guard size.width > 0, size.height > 0 else { return nil }
 
-        // Drawn at 2x and labelled with the logical size, so the glyph stays
+        // Drawn at 2x and labeled with the logical size, so the glyph stays
         // crisp on Retina rather than being upscaled from a 1x bitmap.
         let scale = 2
         guard let rep = NSBitmapImageRep(

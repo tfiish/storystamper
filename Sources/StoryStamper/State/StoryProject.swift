@@ -52,6 +52,12 @@ final class StoryProject {
     /// though the field is already focused from the first.
     private(set) var textFocusRequests = 0
 
+    /// Bumped whenever a block is selected by name—from the Text menu or the
+    /// Block picker. A count for the same reason: naming the block that is
+    /// already the target changes no index, and the preview still has to
+    /// bring back a selection that a click on the video dropped.
+    private(set) var selectionRequests = 0
+
     var showSafeArea = SettingsStore.loadShowSafeArea() {
         didSet { SettingsStore.save(showSafeArea: showSafeArea) }
     }
@@ -104,6 +110,10 @@ final class StoryProject {
     /// When the current export began, used to estimate time remaining.
     private(set) var exportStartedAt: Date?
     private var exportTask: Task<Void, Never>?
+    /// Which export the state above belongs to. A canceled export's task can
+    /// still be unwinding when the next one starts, and it must find out that
+    /// the sheet and the task handle are no longer its to touch.
+    private var exportGeneration = 0
     private var loadTask: Task<Void, Never>?
 
     private var timeObserver: Any?
@@ -357,6 +367,14 @@ final class StoryProject {
         textFocusRequests += 1
     }
 
+    /// Selects a block by name. The menu and the Block picker come through
+    /// here rather than setting `selectedIndex`, so asking for the block that
+    /// is already selected still counts as asking.
+    func selectBlock(_ blockIndex: Int) {
+        selectedIndex = min(max(blockIndex, 0), blocks.count - 1)
+        selectionRequests += 1
+    }
+
     func overlay(for block: OverlayBlock) -> RenderedOverlay? {
         renderCache[block.id]?.overlay
     }
@@ -549,15 +567,17 @@ final class StoryProject {
     // MARK: - Loading
 
     /// Prompts for a video. Lives here rather than beside a view because the
-    /// drop prompt, both sidebar buttons, and the File menu all reach it.
+    /// drop prompt, the sidebar's Replace Video button, and the File menu all
+    /// reach it.
     func chooseVideo() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = Self.allowedContentTypes
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        // Matches the command that opened it, which is state-dependent: the
-        // drop screen and the File menu both say Open, the sidebar says
-        // Replace. One action, one name, wherever it is reached from.
+        // Matches the command that opened it, which is state-dependent: Open
+        // Video with nothing loaded, Replace Video otherwise. One action, one
+        // name, wherever it is reached from—the drop screen's Browse is the
+        // recorded exception, in DEVELOPING.md.
         panel.title = video == nil ? "Open Video" : "Replace Video"
         if panel.runModal() == .OK, let url = panel.url {
             loadVideo(from: url)
@@ -708,9 +728,13 @@ final class StoryProject {
         panel.title = "Export Video"
         guard panel.runModal() == .OK, let outputURL = panel.url else { return }
 
+        exportGeneration += 1
+        let generation = exportGeneration
         exportPhase = .exporting(progress: 0)
         exportStartedAt = Date()
-        exportTask = Task {
+        exportTask = Task { [weak self] in
+            var phase = ExportPhase.idle
+            var failure: StoryFailure?
             do {
                 try await VideoExporter.export(
                     videoInfo: video,
@@ -718,27 +742,47 @@ final class StoryProject {
                     blocks: blocks,
                     resolution: resolution,
                     outputURL: outputURL
-                ) { progress in
+                ) { [weak self] progress in
                     Task { @MainActor [weak self] in
-                        if case .exporting = self?.exportPhase {
-                            self?.exportPhase = .exporting(progress: progress)
-                        }
+                        self?.reportExportProgress(progress, generation: generation)
                     }
                 }
-                exportPhase = .completed(outputURL)
+                phase = .completed(outputURL)
             } catch is CancellationError {
-                exportPhase = .idle
+                // Canceled: back to idle, with nothing to report.
             } catch {
                 // The sheet showing progress becomes the sheet showing why it
                 // stopped, in place—see `MainWindowView`.
-                exportPhase = .idle
                 failure = StoryFailure(exporting: error)
             }
-            exportTask = nil
+            self?.concludeExport(phase: phase, failure: failure, generation: generation)
+        }
+    }
+
+    /// Progress from an export's FFmpeg run, dropped unless that export is
+    /// still the one on screen.
+    private func reportExportProgress(_ progress: Double, generation: Int) {
+        guard generation == exportGeneration, isExporting else { return }
+        exportPhase = .exporting(progress: progress)
+    }
+
+    /// The one place an export task writes its outcome—finished, canceled, or
+    /// failed alike—and only while it is still the current export. A task
+    /// that was canceled has already had its state cleared by `cancelExport`,
+    /// and by the time it unwinds that state may belong to the next export.
+    private func concludeExport(phase: ExportPhase, failure: StoryFailure?, generation: Int) {
+        guard generation == exportGeneration else { return }
+        exportPhase = phase
+        exportTask = nil
+        if let failure {
+            self.failure = failure
         }
     }
 
     func cancelExport() {
+        // Retiring the generation is what stops the canceled task from
+        // writing anything on its way out, including a late Export Complete.
+        exportGeneration += 1
         exportTask?.cancel()
         exportTask = nil
         exportPhase = .idle

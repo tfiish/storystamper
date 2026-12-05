@@ -13,7 +13,8 @@ import SwiftUI
 struct SidebarSplitter: View {
     @Binding var width: CGFloat
     let range: ClosedRange<CGFloat>
-    /// Which side the sidebar is on: dragging toward it makes it wider.
+    /// Called when a drag ends or a key press changes the width, so the
+    /// width is saved once per adjustment rather than on every frame.
     var onCommit: (() -> Void)?
 
     @State private var widthAtDragStart: CGFloat?

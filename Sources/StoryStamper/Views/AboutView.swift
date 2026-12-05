@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Plain-language overview shown from the sidebar's About button.
+/// Plain-language overview, shown from the sidebar's About button and from
+/// the app menu.
 struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -27,11 +28,11 @@ struct AboutView: View {
 
             Text("Everything runs locally on your Mac. Nothing is uploaded, no account is needed, and the original video is never modified.")
 
-            if let url = AppInfo.repositoryURL {
+            if let url = AppInfo.repositoryURL, let label = AppInfo.repositoryLabel {
                 VStack(alignment: .leading, spacing: Spacing.hair) {
                     Text("Full details are in the README:")
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Link("github.com/tfiish/storystamper", destination: url)
+                    Link(label, destination: url)
                 }
                 .font(.appRegular)
             }

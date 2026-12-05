@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A labelled slider with a fixed-width readout beside it. Three of these sat
+/// A labeled slider with a fixed-width readout beside it. Three of these sat
 /// in the style sidebar as three near-identical constructions, which is how
 /// their formatting and accessibility drifted apart in the first place.
 struct SliderRow: View {

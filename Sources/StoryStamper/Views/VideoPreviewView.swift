@@ -57,6 +57,11 @@ struct VideoPreviewView: View {
             // without each of those paths having to say so.
             .onChange(of: project.selectedIndex) { blockSelected = true }
             .onChange(of: project.blocks.count) { blockSelected = true }
+            // Naming the block that is already the target moves nothing, so
+            // it arrives as a count: with one block, Select Block 1 is the
+            // only way back from a click on the video short of clicking the
+            // block itself.
+            .onChange(of: project.selectionRequests) { blockSelected = true }
             .accessibilityLabel("Video preview")
             .accessibilityHint("Arrow keys move the selected block. Hold Shift to move farther. Delete removes it, or clears its text if it is the only block.")
 

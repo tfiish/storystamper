@@ -3,7 +3,7 @@ import AppKit
 /// Light, dark, or whatever the system is doing. Applied to `NSApp` rather
 /// than through SwiftUI's `preferredColorScheme` so it reaches the open and
 /// save panels, the color panel, and the menu bar too—not just our own views.
-enum AppearanceChoice: String, Codable, CaseIterable, Identifiable, Sendable {
+enum AppearanceChoice: String, CaseIterable, Identifiable, Sendable {
     case system
     case light
     case dark

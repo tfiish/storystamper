@@ -9,13 +9,11 @@ import SwiftUI
 /// own sake.
 ///
 /// What is *not* deliberate is the way they drifted on everything else—base
-/// font, padding, and the size of a title. Those live here now, so a fifth
+/// font, padding, and the size of a title. Those live here now, so the next
 /// sheet cannot invent a third answer to any of them.
 
 /// A sheet's heading. Always `.appTitle`: it is the most prominent text in the
-/// sheet, which is what that token is for. `.appRegularBold` used to appear
-/// here too, and the two doc comments in DesignSystem.swift both claimed sheet
-/// titles—which is exactly how one ended up 3 points smaller than the other.
+/// sheet, which is what that token is for.
 struct SheetTitle: View {
     let text: String
 

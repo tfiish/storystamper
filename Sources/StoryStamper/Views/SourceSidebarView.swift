@@ -52,9 +52,8 @@ struct SourceSidebarView: View {
                         .accessibilityLabel(video.filename)
                         .accessibilityValue(video.url.path)
                     Text(summary(for: video))
-                        .font(.appSmall)
+                        .font(.appSmallDigits)
                         .foregroundStyle(.secondary)
-                        .monospacedDigit()
                         .accessibilityLabel(spokenSummary(for: video))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -97,7 +96,7 @@ struct SourceSidebarView: View {
     /// and the middle dots become nothing at all.
     private func spokenSummary(for video: VideoInfo) -> String {
         var parts = [
-            "\(Int(video.displaySize.width)) by \(Int(video.displaySize.height))",
+            VideoInfo.dimensions(video.displaySize, separator: " by "),
             video.durationText,
         ]
         if let rate = video.frameRateText {
