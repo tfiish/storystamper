@@ -25,10 +25,17 @@ struct ExportStatusView: View {
                     .accessibilityHidden(true)
                 SheetTitle("Export Complete")
                     .announced("Export complete.")
+                // A link on its own line, not a third button in the row
+                // below: it is the one action here that leaves the sheet
+                // open, and it should not look like a way out of it. That
+                // also leaves the row holding exactly the two buttons the
+                // Return choice beneath it is about.
+                Button("Show in Finder") {
+                    project.revealExportInFinder()
+                }
+                .buttonStyle(.link)
+
                 HStack(spacing: Spacing.medium) {
-                    Button("Reveal in Finder") {
-                        project.revealExportInFinder()
-                    }
                     ForEach(closingActions) { action in
                         Button(action.displayName) {
                             close(with: action)
@@ -38,12 +45,12 @@ struct ExportStatusView: View {
                 }
 
                 // Which of the two Return presses, chosen on the sheet it
-                // applies to. The names are the buttons' own, so the choice
-                // and the row above it cannot disagree.
+                // applies to. The names and the order are the buttons' own,
+                // so the choice and the row above it cannot disagree.
                 HStack(spacing: Spacing.small) {
                     Text("Return (Enter):")
                     Picker("Return (Enter)", selection: $project.exportCompletionAction) {
-                        ForEach(ExportCompletionAction.allCases) { action in
+                        ForEach(closingActions) { action in
                             Text(action.displayName).tag(action)
                         }
                     }

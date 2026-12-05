@@ -2,6 +2,11 @@
 
 Purpose of this document: a human-readable record of user-visible changes per version. Newest first.
 
+## 2.4.2 — 2026-12-05
+
+- **The Return (Enter) choices on the Export Complete sheet are in the same order as the buttons above them**: Clear Video, then Done. They were the other way round, so each radio sat under the wrong button.
+- **Reveal in Finder is now Show in Finder, and is a link on its own line** above the buttons, not a third button beside them. It does the same thing as before; it looks different because it is the one action on the sheet that leaves the sheet open. That leaves Clear Video and Done alone in the row, directly above the choice that is about them.
+
 ## 2.4.1 — 2026-12-05
 
 - **Videos recorded with spatial audio export again.** A recent iPhone saves a second, spatial audio track beside the ordinary stereo one, and every export of such a clip stopped with Export Failed and a wall of FFmpeg output about "codec none in stream #2". The export now carries the stereo track and leaves the spatial one behind, which an MP4 for a Story could not have held anyway. This was not new in 2.4.0—those clips have never exported—and it had nothing to do with cropping or with leaving the text empty.
