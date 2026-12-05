@@ -21,7 +21,7 @@ struct VideoInfo: Sendable {
     var frameRateText: String? { Self.frameRate(nominalFrameRate) }
 
     /// The one place a frame size is formatted, for the same reason as
-    /// `timecode`: the sidebar, the Settings copy, and the smoke test were
+    /// `timecode`: the sidebar, the old Settings copy, and the smoke test were
     /// each building this string by hand, and had already drifted apart on
     /// which character sits between the numbers.
     ///

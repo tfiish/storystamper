@@ -81,7 +81,6 @@ Sources/StoryStamper/
 │   ├── ExportResolution.swift   Story frame or original quality, and the math
 │   ├── ExportCompletionAction.swift  Done or Clear Video: what Return presses
 │   ├── StoryFailure.swift       Anything that went wrong, in one shape
-│   └── InfoSheet.swift          Which of About or Settings is showing
 ├── State/
 │   └── StoryProject.swift       @Observable source of truth: video, framing,
 │                                playback, text blocks (up to three), selection,
@@ -107,7 +106,6 @@ Sources/StoryStamper/
     ├── StyleSidebarView.swift   Right: story text, text style, background, export
     ├── ExportStatusView.swift   Export progress and completion sheet
     ├── FailureSheet.swift       The one error presentation, selectable
-    ├── SettingsView.swift       The preferences sheet
     ├── AboutView.swift          What the app is for, with a repository link
     └── Components/              Shared UI. Reach for one of these before writing
         ├── GlyphPicker.swift    Segmented glyph control: caption, focus, keys
@@ -138,7 +136,7 @@ Sources/StoryStamper/
 - **User text never touches a shell or a filter string.** FFmpeg receives an argument array via `Process`, and the text itself only exists rasterized inside a PNG. Keep it that way when touching export code.
 - **Rotation:** FFmpeg auto-rotates input before the filter graph, and the `sidedata=mode=delete:type=DISPLAYMATRIX` filter strips the stale rotation side data FFmpeg 7 would otherwise copy into the output. Removing that filter reintroduces a double-rotation bug on phone footage.
 - **Font size and padding are authored against a 1080-wide frame** and multiplied by `min(width, height) / 1080` in `OverlayRenderer.scaled(_:for:)`. Window size never affects them; video resolution scales them proportionally so a setting looks the same on 1080p and 4K.
-- **Exports default to the Story frame.** `ExportResolution.story` fits the narrow side to 1080 and never upscales. On the 4K fixture this is 40 MB in 16 s against 99 MB in 21 s, for a destination that serves 1080 × 1920 either way. `.source` remains available in Settings.
+- **Exports default to the Story frame.** `ExportResolution.story` fits the narrow side to 1080 and never upscales. On the 4K fixture this is 40 MB in 16 s against 99 MB in 21 s, for a destination that serves 1080 × 1920 either way. `.source` is the other choice in the Export button's menu, and in File > Export Size; the button's label always names the current one.
 - **Export prefers `h264_videotoolbox`.** `FFmpegService.supportsVideoToolbox` probes `ffmpeg -encoders` per export (about 30 ms) and `VideoExporter` falls back to libx264 `veryfast` when it is missing. On a 38-second 4K clip this is the difference between roughly 20 seconds and over ten minutes, so do not "simplify" it back to a single software encoder.
 - **Nothing is written to the user's chosen destination until the encode succeeds.** FFmpeg writes into `ExportScratch`, and `VideoExporter.install` moves the finished file into place. A cancel, a failure, or a quit therefore leaves no truncated MP4 behind. Do not "simplify" this by pointing FFmpeg at the destination.
 - **Destructive actions go through `requestClearVideo` and `requestRemoveSelectedBlock`.** Those are the only two paths that discard typed text, and the private half of each is where the undo step is registered. Calling `clearVideo` or `removeSelectedBlock` directly would throw text away with no way back, which is why both are private. There is no confirmation prompt any more: 1.8.2 decided that a warning and an undo stack are two answers to the same question, and kept the better one. Quitting still asks, because undo does not survive it.
@@ -156,7 +154,7 @@ Rule zero asks for a measurement before any change that might cost speed. The sm
 
 ```
 probe:    2160x3840, 38.48s, 30.0 fps, audio: aac, copied  [0.02s]
-output:   1080x1920  (Story (1080))
+output:   1080x1920  (1080p)
 render:   818x323 px  [0.07s]
 export:   [16.19s]
 SMOKE OK: /tmp/out.mp4  [total 16.27s]
@@ -226,7 +224,7 @@ The emphasis ramp is convention rather than token, because SwiftUI's hierarchica
 
 ## Sheets
 
-Two shapes, deliberately. About and Settings are documents: fixed measure, left-aligned, a divider under the title. The export and failure sheets are outcomes: centered on an icon, sized to their content, because "Export Complete" and a 300-character FFmpeg error have no business being the same width.
+Two shapes, deliberately. About is a document: fixed measure, left-aligned, a divider under the title. The export and failure sheets are outcomes: centered on an icon, sized to their content, because "Export Complete" and a 300-character FFmpeg error have no business being the same width.
 
 Everything else about them is shared, and lives in [`SheetChrome.swift`](Sources/StoryStamper/Views/Components/SheetChrome.swift). Use `SheetTitle` for the heading and `.sheetChrome(width:)` for the frame; pass a width for a document, omit it for a status sheet. All four dismiss with a button reading **Done**.
 
@@ -253,7 +251,8 @@ One action, one name, wherever it is reached from—the control, the menu item, 
 | Empty a block, keeping it | **Clear Text** |
 | Select one | **Select Block 1** |
 | Choose what part of the video is kept | **Frame**, and **Frame Position** for the slider's undo step |
-| Export | **Export Video** |
+| Export | **Export Video** in the menu and the save panel. The button swaps the noun for the size it will use: **Export (1080p)** or **Export (Original Quality)** |
+| Choose the size an export is made at | **Export Size** |
 
 **No trailing ellipses.** The platform convention would put one on every command that opens a panel, and five of this app's dozen commands do. A screen of trailing dots reads as noise rather than as a promise, so the convention is declined deliberately—not overlooked. An audit that rediscovers this should leave it alone.
 

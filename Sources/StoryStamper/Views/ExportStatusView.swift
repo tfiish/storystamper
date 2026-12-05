@@ -36,18 +36,36 @@ struct ExportStatusView: View {
                         .keyboardShortcut(action == project.exportCompletionAction ? .defaultAction : nil)
                     }
                 }
+
+                // Which of the two Return presses, chosen on the sheet it
+                // applies to. The names are the buttons' own, so the choice
+                // and the row above it cannot disagree.
+                HStack(spacing: Spacing.small) {
+                    Text("Return (Enter):")
+                    Picker("Return (Enter)", selection: $project.exportCompletionAction) {
+                        ForEach(ExportCompletionAction.allCases) { action in
+                            Text(action.displayName).tag(action)
+                        }
+                    }
+                    .pickerStyle(.radioGroup)
+                    .horizontalRadioGroupLayout()
+                    .labelsHidden()
+                }
+                .font(.appSmall)
+                .controlSize(.small)
+                .foregroundStyle(.secondary)
             }
         }
         .sheetChrome()
     }
 
-    /// Done and Clear Video, with whichever one Return presses last. The
-    /// default button sits at the trailing end of every Mac sheet, so the two
-    /// trade places when the setting changes rather than parking the blue one
-    /// in the middle.
+    /// Clear Video, then Done, always in that order. The two used to trade
+    /// places so the default sat at the trailing end, which was fine while
+    /// the choice lived on another sheet. It is made right under these
+    /// buttons now, and a button that jumps when you click a radio beside it
+    /// is worse than a blue one in the middle.
     private var closingActions: [ExportCompletionAction] {
-        let preferred = project.exportCompletionAction
-        return ExportCompletionAction.allCases.filter { $0 != preferred } + [preferred]
+        [.clearVideo, .done]
     }
 
     private func close(with action: ExportCompletionAction) {

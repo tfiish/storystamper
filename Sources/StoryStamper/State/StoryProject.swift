@@ -79,8 +79,9 @@ final class StoryProject {
         SettingsStore.save(styleSidebarWidth: styleSidebarWidth)
     }
 
-    /// Which informational sheet is showing, if any.
-    var infoSheet: InfoSheet?
+    /// Whether the About sheet is showing. On the project because both the
+    /// sidebar footer and the menu bar open it.
+    var isShowingAbout = false
 
     private struct CachedRender {
         let signature: Int

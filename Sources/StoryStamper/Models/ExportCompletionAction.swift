@@ -13,8 +13,8 @@ enum ExportCompletionAction: String, Codable, CaseIterable, Identifiable, Sendab
 
     var id: String { rawValue }
 
-    /// The same words as the button it presses, so the setting and the sheet
-    /// cannot disagree about what Return does.
+    /// The same words as the button it presses, so the choice on the sheet and
+    /// the button beside it cannot disagree about what Return does.
     var displayName: String {
         switch self {
         case .done: return "Done"

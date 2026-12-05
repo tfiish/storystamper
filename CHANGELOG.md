@@ -2,6 +2,13 @@
 
 Purpose of this document: a human-readable record of user-visible changes per version. Newest first.
 
+## 2.4.0 — 2026-12-05
+
+- **The Export button says what size it will export at, and lets you change it.** It reads Export (1080p) or Export (Original Quality), and the arrow on its right edge opens the two choices, each with a line saying what it costs: 1080p is faster and is all Instagram shows, and Original Quality is slower and makes a larger file. Picking one does not start an export, and the button stays on whatever you picked last.
+- **What Return does after an export is chosen on the Export Complete sheet**, under the buttons: Return (Enter) presses Done, or Clear Video. Done and Clear Video no longer trade places when that changes—they stay put, and the blue highlight moves.
+- **Settings is gone.** It held those two choices and nothing else, and each now sits on the control it changes. Both of your existing choices carry over. Command-comma no longer does anything.
+- **Export Size is in the File menu too**, under Export Video, so it can be changed from the keyboard and before a video is open.
+
 ## 2.3.0 — 2026-12-05
 
 - **A horizontal video can be cropped to a vertical one.** Drop one in and it opens already framed as a 9:16 Story, centered: the slice that will be exported stays bright on the preview and everything outside it is dimmed. A new Frame section in the left panel switches between that and Original, which keeps the whole video exactly as before.

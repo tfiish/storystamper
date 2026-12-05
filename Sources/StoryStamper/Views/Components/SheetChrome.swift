@@ -2,8 +2,8 @@ import SwiftUI
 
 /// What every sheet in the app has in common.
 ///
-/// There are two shapes of sheet here and that is deliberate: About and
-/// Settings are documents, read left to right at a fixed measure, while the
+/// There are two shapes of sheet here and that is deliberate: About is a
+/// document, read left to right at a fixed measure, while the
 /// export and failure sheets are outcomes, centered around an icon and sized
 /// to their content. Forcing those into one layout would be uniformity for its
 /// own sake.

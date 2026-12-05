@@ -166,12 +166,29 @@ struct StyleSidebarView: View {
     private var exportFooter: some View {
         BarStrip {
             VStack(spacing: Spacing.small) {
-                Button {
-                    project.beginExport()
+                // One control for the export and the size it is made at:
+                // the button exports, and the arrow beside it opens the two
+                // sizes. The choice persists, so the label always names what
+                // the next click will produce.
+                Menu {
+                    Section("Export Size") {
+                        ForEach(ExportResolution.allCases) { choice in
+                            // A toggle rather than a button, for the tick on
+                            // the current choice. The second line of text is
+                            // the item's subtitle.
+                            Toggle(isOn: exportSizeBinding(choice)) {
+                                Text(choice.displayName)
+                                Text(choice.detail)
+                            }
+                        }
+                    }
                 } label: {
-                    Text("Export Video")
+                    Text(project.exportResolution.exportTitle)
                         .frame(maxWidth: .infinity)
+                } primaryAction: {
+                    project.beginExport()
                 }
+                .menuStyle(.button)
                 .controlSize(.large)
                 .buttonStyle(.borderedProminent)
                 .disabled(!project.canExport)
@@ -187,6 +204,18 @@ struct StyleSidebarView: View {
                 }
             }
         }
+    }
+
+    /// On when `choice` is the current size. Turning one on selects it;
+    /// turning the current one off does nothing, since there is no third
+    /// state to fall back to.
+    private func exportSizeBinding(_ choice: ExportResolution) -> Binding<Bool> {
+        Binding(
+            get: { project.exportResolution == choice },
+            set: { isOn in
+                if isOn { project.exportResolution = choice }
+            }
+        )
     }
 
     private func footerHint(_ message: String) -> some View {

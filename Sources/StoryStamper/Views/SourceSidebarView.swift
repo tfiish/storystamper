@@ -18,23 +18,16 @@ struct SourceSidebarView: View {
             footer
         }
         .frame(width: Metrics.sourceSidebarWidth)
-        .sheet(item: $project.infoSheet) { sheet in
-            switch sheet {
-            case .about: AboutView()
-            case .settings: SettingsView(project: project)
-            }
+        .sheet(isPresented: $project.isShowingAbout) {
+            AboutView()
         }
     }
 
     private var footer: some View {
         BarStrip {
             VStack(spacing: Spacing.small) {
-                HStack(spacing: Spacing.small) {
-                    Button("Settings") { project.infoSheet = .settings }
-                        .controlSize(.small)
-                    Button("About") { project.infoSheet = .about }
-                        .controlSize(.small)
-                }
+                Button("About") { project.isShowingAbout = true }
+                    .controlSize(.small)
                 Text("\(AppInfo.displayName) v\(AppInfo.version)")
                     .font(.appSmall)
                     .foregroundStyle(.tertiary)

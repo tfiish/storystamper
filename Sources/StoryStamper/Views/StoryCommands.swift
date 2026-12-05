@@ -12,13 +12,12 @@ struct StoryCommands: Commands {
         // The app menu's About opened the system panel while the sidebar
         // opened ours; now both open the same sheet.
         CommandGroup(replacing: .appInfo) {
-            Button("About \(AppInfo.displayName)") { project.infoSheet = .about }
+            Button("About \(AppInfo.displayName)") { project.isShowingAbout = true }
         }
 
-        CommandGroup(replacing: .appSettings) {
-            Button("Settings") { project.infoSheet = .settings }
-                .keyboardShortcut(",", modifiers: .command)
-        }
+        // No Settings item. The app has two preferences, and each sits on the
+        // control it changes: the export size on the Export button, and what
+        // Return does on the Export Complete sheet.
 
         // A one-window utility has no New, so Open takes its place.
         //
@@ -39,6 +38,14 @@ struct StoryCommands: Commands {
             Button("Export Video") { project.beginExport() }
                 .keyboardShortcut("e", modifiers: .command)
                 .disabled(!project.canExport)
+
+            // The same choice the arrow on the Export button offers, here so
+            // it can be reached from the keyboard and without a video open.
+            Picker("Export Size", selection: $project.exportResolution) {
+                ForEach(ExportResolution.allCases) { choice in
+                    Text(choice.displayName).tag(choice)
+                }
+            }
         }
 
         CommandMenu("Text") {

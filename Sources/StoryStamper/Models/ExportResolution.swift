@@ -17,10 +17,25 @@ enum ExportResolution: String, Codable, CaseIterable, Identifiable, Sendable {
     /// The narrow side of a Story frame.
     private static let storyNarrowSide: CGFloat = 1080
 
+    /// The choice as the Export button's menu and the File menu name it.
     var displayName: String {
         switch self {
-        case .source: return "Original quality"
-        case .story: return "Story (1080)"
+        case .source: return "Original Quality"
+        case .story: return "1080p"
+        }
+    }
+
+    /// What the Export button says, so the size an export will use is read
+    /// off the button that starts it rather than remembered from a menu.
+    var exportTitle: String { "Export (\(displayName))" }
+
+    /// One line under the choice in the Export button's menu: what picking it
+    /// costs or saves. A menu item does not wrap, so this is the whole
+    /// explanation and has to fit on a line.
+    var detail: String {
+        switch self {
+        case .source: return "Slower, and a larger file to upload."
+        case .story: return "Faster, and all Instagram shows. Never upscales."
         }
     }
 
