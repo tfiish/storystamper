@@ -14,6 +14,7 @@ enum TextSize {
     static let small: CGFloat = 10
     static let regular: CGFloat = 13
     static let title: CGFloat = 16
+    static let display: CGFloat = 28
 }
 
 extension Font {
@@ -30,6 +31,12 @@ extension Font {
     static let appRegularBold = Font.system(size: TextSize.regular, weight: .semibold)
     /// Prominent headings, and the only font a sheet title takes.
     static let appTitle = Font.system(size: TextSize.title, weight: .semibold)
+    /// Supporting copy under a display line: heading size without the weight,
+    /// so it reads as a caption to the line above rather than a second heading.
+    static let appSubtitle = Font.system(size: TextSize.title)
+    /// The empty window's one line of instruction. Nothing else is on screen
+    /// to compete with it, so it is the only text larger than a heading.
+    static let appDisplay = Font.system(size: TextSize.display, weight: .semibold)
 }
 
 // MARK: - Spacing

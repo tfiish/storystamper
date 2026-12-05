@@ -106,11 +106,11 @@ struct VideoPreviewView: View {
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             Text("Drag a video here")
-                .font(.appTitle)
+                .font(.appDisplay)
             Text("MP4, MOV, or M4V")
-                .font(.appRegular)
+                .font(.appSubtitle)
                 .foregroundStyle(.secondary)
-            Button("Open Video") {
+            Button("Browse") {
                 project.chooseVideo()
             }
         }

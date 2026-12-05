@@ -74,8 +74,8 @@ struct SourceSidebarView: View {
             } else {
                 // No button here: the drop prompt filling the pane alongside
                 // this already carries the call to action, and two differently
-                // styled Open Video buttons on screen at once read as two
-                // different things.
+                // styled buttons that open a video, on screen at once, read as
+                // two different things.
                 Text("No video loaded")
                     .foregroundStyle(.secondary)
             }

@@ -245,7 +245,7 @@ One action, one name, wherever it is reached from—the control, the menu item, 
 
 | Action | Name |
 | --- | --- |
-| Load a video | **Open Video** when none is loaded, **Replace Video** when one is |
+| Load a video | **Open Video** when none is loaded, **Replace Video** when one is. The empty window's button says **Browse** instead: it sits under "Drag a video here", which already names the thing, so the button only has to name the other way in |
 | Discard the video | **Clear Video** |
 | Add a block | **Add Block** |
 | Remove a block | **Remove Block** |

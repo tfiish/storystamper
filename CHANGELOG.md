@@ -2,6 +2,11 @@
 
 Purpose of this document: a human-readable record of user-visible changes per version. Newest first.
 
+## 2.4.3 — 2026-12-05
+
+- **"Drag a video here" is much larger on the empty window**, and the line under it listing MP4, MOV, or M4V is larger too. With nothing loaded they are the only two things to read, and they were set at the size of a sheet title and of body copy.
+- **The button under them says Browse**, not Open Video. The line above it already says what you are opening; the button is the other way of getting there. The File menu item and the panel it opens are still called Open Video.
+
 ## 2.4.2 — 2026-12-05
 
 - **The Return (Enter) choices on the Export Complete sheet are in the same order as the buttons above them**: Clear Video, then Done. They were the other way round, so each radio sat under the wrong button.
