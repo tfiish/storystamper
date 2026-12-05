@@ -2,6 +2,19 @@
 
 Purpose of this document: a human-readable record of user-visible changes per version. Newest first.
 
+## 2.4.5 — 2026-12-05
+
+- **Exporting over an existing file can no longer lose it.** Replacing a file used to delete the old one first and then move the new export into place, so a move that failed left neither. The new file is now swapped in, and the old one stays put unless the swap succeeds—on the startup disk or on any other.
+- **Menu commands wait while a sheet is up.** Command-O during an export used to load a clip behind the progress sheet, and Clear Video on Export Complete then cleared that clip instead of the one just exported. Open, Replace, Export, the block commands, Play, Clear Video, and About now stand down until the sheet closes. The view commands, which change preferences rather than the project, stay live.
+- **About can no longer open over a running export.** It now shares the one sheet slot the export and the failure messages use.
+- **A long error scrolls.** A long FFmpeg message used to push the Done button off the bottom of the screen; past a certain height the message now scrolls and Done stays put.
+- **A failure that used to be silent now says so.** A drop that carries no file opens the failure sheet instead of doing nothing, and a file whose audio cannot be read fails as unreadable rather than exporting without sound. A load failure is titled "Could Not Open Video".
+- **The preview shows when it has keyboard focus**, with a halo around the frame. Before, Tab could land there with nothing on screen to say so.
+- **VoiceOver tells the two Color rows apart.** A swatch reads "Text color: White" or "Background color: White", where a swatch in either row used to say only "White".
+- **Saved style values are held to the sliders' ranges** when they are read back at launch, so a hand-edited or stale preference cannot set a size the slider cannot show.
+- **"Story text" is capitalized everywhere**, including in the quit warning and the nothing-to-export message.
+- Nothing else looks different. Underneath, the renderer's vocabulary says "frame" where it meant the kept frame rather than the video, the package requires the Swift 6.2 tools it already needed, and the design-system checker catches what its own description says it does, along with force unwraps and debug writes it used to miss.
+
 ## 2.4.4 — 2026-12-05
 
 - **Cancel stops the export.** Pressing Cancel took the sheet away and left FFmpeg encoding behind it, all the way to the end of the clip, before throwing the result out. Nothing was ever written to the destination, but a 4K clip kept the machine busy for the length of an export nobody was waiting for. It now stops at once, and so does an export that is running when you quit.
