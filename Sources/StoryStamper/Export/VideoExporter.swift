@@ -39,13 +39,13 @@ enum VideoExporter {
         let outputSize = resolution.outputSize(for: cropRect.size)
         let overlays = blocks.compactMap { block -> PlacedOverlay? in
             OverlayRenderer
-                .renderBlock(text: block.text, style: block.style, videoSize: outputSize)
+                .renderBlock(text: block.text, style: block.style, frameSize: outputSize)
                 .map { PlacedOverlay(overlay: $0, center: block.center) }
         }
         // No text is fine as long as the frame is doing something: cropping a
         // horizontal clip to vertical is an export in its own right. With
         // neither, the output would be the source re-encoded.
-        let isCropping = cropRect.size != videoInfo.displaySize
+        let isCropping = framing.crops(videoInfo.displaySize)
         guard !overlays.isEmpty || isCropping else { throw ExportError.nothingToExport }
 
         let session = try ExportScratch.makeSession()
@@ -56,7 +56,7 @@ enum VideoExporter {
         if !overlays.isEmpty {
             guard let canvas = OverlayRenderer.renderFullCanvas(
                 overlays: overlays,
-                videoSize: outputSize
+                frameSize: outputSize
             ) else {
                 throw ExportError.overlayRenderFailed
             }

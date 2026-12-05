@@ -122,7 +122,7 @@ enum TextAlignmentChoice: String, Codable, CaseIterable, Identifiable, Sendable 
 }
 
 /// Every presentation setting for the text overlay. Sizes are authored against
-/// a 1080-wide frame and scaled to the source video at render time.
+/// a 1080-wide frame and scaled to the frame being drawn at render time.
 struct OverlayStyle: Codable, Hashable, Sendable {
     var font: FontChoice = .bold
     var fontSize: Double = 72

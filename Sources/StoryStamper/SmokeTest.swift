@@ -65,7 +65,7 @@ enum SmokeTest {
                 print("probe:    \(VideoInfo.dimensions(info.displaySize, separator: "x")), \(String(format: "%.2f", info.duration))s, \(rate) fps, audio: \(audio)  [\(elapsed(from: mark, clock: clock))]")
 
                 let cropRect = framing.cropRect(in: info.displaySize)
-                if cropRect.size != info.displaySize {
+                if framing.crops(info.displaySize) {
                     print("frame:    \(VideoInfo.dimensions(cropRect.size, separator: "x")) at x=\(Int(cropRect.minX))  (\(framing.aspect.displayName))")
                 } else if framing.aspect == .story {
                     print("frame:    whole source  (already 9:16 or narrower)")
@@ -86,7 +86,7 @@ enum SmokeTest {
 
                 if stampText {
                     mark = clock.now
-                    guard let sample = OverlayRenderer.renderBlock(text: text, style: OverlayStyle(), videoSize: outputSize) else {
+                    guard let sample = OverlayRenderer.renderBlock(text: text, style: OverlayStyle(), frameSize: outputSize) else {
                         fputs("SMOKE FAIL: overlay render returned nil\n", stderr)
                         exit(1)
                     }

@@ -321,8 +321,7 @@ final class StoryProject {
     /// enough to export on its own: turning a horizontal clip vertical is a
     /// finished job whether or not anything is written on it.
     var isCropping: Bool {
-        guard let video else { return false }
-        return framing.cropRect(in: video.displaySize).size != video.displaySize
+        video.map { framing.crops($0.displaySize) } ?? false
     }
 
     var frameAspect: FrameAspect {
@@ -483,7 +482,7 @@ final class StoryProject {
         blocks[index].center = OverlayRenderer.clampedCenter(
             CGPoint(x: current.x + dx, y: current.y + dy),
             blockSize: overlay.pixelSize,
-            videoSize: frameSize
+            frameSize: frameSize
         )
     }
 
@@ -524,7 +523,7 @@ final class StoryProject {
 
         var kept: [UUID: CachedRender] = [:]
         for block in blocks {
-            let signature = signature(for: block, videoSize: frameSize)
+            let signature = signature(for: block, frameSize: frameSize)
             if let cached = renderCache[block.id], cached.signature == signature {
                 kept[block.id] = cached
                 continue
@@ -532,21 +531,21 @@ final class StoryProject {
             // Hold the previous bitmap while the new one is drawn, so the
             // preview never blinks empty between keystrokes.
             kept[block.id] = renderCache[block.id]
-            scheduleRender(block, signature: signature, videoSize: frameSize)
+            scheduleRender(block, signature: signature, frameSize: frameSize)
         }
         renderCache = kept
     }
 
-    private func signature(for block: OverlayBlock, videoSize: CGSize) -> Int {
+    private func signature(for block: OverlayBlock, frameSize: CGSize) -> Int {
         var hasher = Hasher()
         hasher.combine(block.text)
         hasher.combine(block.style)
-        hasher.combine(videoSize.width)
-        hasher.combine(videoSize.height)
+        hasher.combine(frameSize.width)
+        hasher.combine(frameSize.height)
         return hasher.finalize()
     }
 
-    private func scheduleRender(_ block: OverlayBlock, signature: Int, videoSize: CGSize) {
+    private func scheduleRender(_ block: OverlayBlock, signature: Int, frameSize: CGSize) {
         renderTasks[block.id]?.cancel()
         let id = block.id
         let text = block.text
@@ -555,7 +554,7 @@ final class StoryProject {
             try? await Task.sleep(for: .seconds(Motion.renderCoalesce))
             guard !Task.isCancelled else { return }
             let overlay = await Task.detached(priority: .userInitiated) {
-                OverlayRenderer.renderBlock(text: text, style: style, videoSize: videoSize)
+                OverlayRenderer.renderBlock(text: text, style: style, frameSize: frameSize)
             }.value
             guard !Task.isCancelled else { return }
             await MainActor.run {

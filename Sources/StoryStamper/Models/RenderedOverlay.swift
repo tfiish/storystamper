@@ -1,10 +1,11 @@
 import CoreGraphics
 
-/// A rasterized text block at full source-video resolution.
+/// A rasterized text block, drawn at the resolution of the frame it was
+/// rendered for: the kept frame in the preview, the output in an export.
 /// CGImage is immutable, so crossing actor boundaries is safe.
 struct RenderedOverlay: @unchecked Sendable {
     let cgImage: CGImage
-    /// Size of the block in source-video pixels.
+    /// Size of the block in that frame's pixels.
     let pixelSize: CGSize
 }
 

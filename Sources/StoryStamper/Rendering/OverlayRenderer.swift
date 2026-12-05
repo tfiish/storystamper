@@ -3,14 +3,15 @@ import CoreGraphics
 import Foundation
 import UniformTypeIdentifiers
 
-/// Renders the story text block with Core Graphics. The preview displays this
-/// exact image scaled down, and the exporter composites it at full resolution,
-/// so the two cannot drift apart.
+/// Renders the story text blocks with Core Graphics, at whatever frame size it
+/// is handed: the kept frame's for the preview, the output's for the export.
+/// The two share this code and its placement math rather than one bitmap, and
+/// stay in step because sizes scale with the frame's narrow side.
 enum OverlayRenderer {
-    /// The text block may occupy at most this fraction of the video width.
+    /// The text block may occupy at most this fraction of the frame's width.
     static let maxWidthFraction: CGFloat = 0.92
     /// Style sizes are authored against a 1080-wide Story frame and scaled to
-    /// the real video, so "size 72" looks the same on 1080p and 4K footage
+    /// the frame being drawn, so "size 72" looks the same on 1080p and 4K footage
     /// instead of rendering half as large on the latter.
     static let referenceNarrowSide: CGFloat = 1080
     /// Extra transparent margin around the text so glyphs never clip at the
@@ -34,14 +35,14 @@ enum OverlayRenderer {
 
     // MARK: - Text block
 
-    static func renderBlock(text: String, style: OverlayStyle, videoSize: CGSize) -> RenderedOverlay? {
+    static func renderBlock(text: String, style: OverlayStyle, frameSize: CGSize) -> RenderedOverlay? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, videoSize.width > 0, videoSize.height > 0 else { return nil }
+        guard !trimmed.isEmpty, frameSize.width > 0, frameSize.height > 0 else { return nil }
 
-        let style = scaled(style, for: videoSize)
+        let style = scaled(style, for: frameSize)
         let attributed = attributedString(text: text, style: style)
         let inset = contentInset(for: style)
-        let maxTextWidth = max(videoSize.width * maxWidthFraction - 2 * inset, style.fontSize)
+        let maxTextWidth = max(frameSize.width * maxWidthFraction - 2 * inset, style.fontSize)
 
         let bounds = attributed.boundingRect(
             with: CGSize(width: maxTextWidth, height: .greatestFiniteMagnitude),
@@ -109,21 +110,21 @@ enum OverlayRenderer {
 
     /// Clamps a normalized center so the block stays fully inside the canvas.
     /// Blocks wider or taller than the canvas center themselves on that axis.
-    static func clampedCenter(_ center: CGPoint, blockSize: CGSize, videoSize: CGSize) -> CGPoint {
-        guard videoSize.width > 0, videoSize.height > 0 else { return center }
-        let halfW = blockSize.width / 2 / videoSize.width
-        let halfH = blockSize.height / 2 / videoSize.height
+    static func clampedCenter(_ center: CGPoint, blockSize: CGSize, frameSize: CGSize) -> CGPoint {
+        guard frameSize.width > 0, frameSize.height > 0 else { return center }
+        let halfW = blockSize.width / 2 / frameSize.width
+        let halfH = blockSize.height / 2 / frameSize.height
         let x = halfW >= 0.5 ? 0.5 : min(max(center.x, halfW), 1 - halfW)
         let y = halfH >= 0.5 ? 0.5 : min(max(center.y, halfH), 1 - halfH)
         return CGPoint(x: x, y: y)
     }
 
-    /// The block's frame in top-left-origin video pixel coordinates.
-    static func blockRect(blockSize: CGSize, videoSize: CGSize, normalizedCenter: CGPoint) -> CGRect {
-        let center = clampedCenter(normalizedCenter, blockSize: blockSize, videoSize: videoSize)
+    /// The block's frame in top-left-origin pixel coordinates of the frame.
+    static func blockRect(blockSize: CGSize, frameSize: CGSize, normalizedCenter: CGPoint) -> CGRect {
+        let center = clampedCenter(normalizedCenter, blockSize: blockSize, frameSize: frameSize)
         return CGRect(
-            x: center.x * videoSize.width - blockSize.width / 2,
-            y: center.y * videoSize.height - blockSize.height / 2,
+            x: center.x * frameSize.width - blockSize.width / 2,
+            y: center.y * frameSize.height - blockSize.height / 2,
             width: blockSize.width,
             height: blockSize.height
         )
@@ -131,18 +132,18 @@ enum OverlayRenderer {
 
     // MARK: - Export canvas
 
-    /// Composites every block onto one transparent canvas at full video size,
+    /// Composites every block onto one transparent canvas the frame's full size,
     /// ready for FFmpeg to overlay at (0, 0) with no coordinate math on its
     /// side. Blocks draw in array order, so later blocks sit on top.
-    static func renderFullCanvas(overlays: [PlacedOverlay], videoSize: CGSize) -> CGImage? {
-        guard let context = makeContext(size: videoSize) else { return nil }
+    static func renderFullCanvas(overlays: [PlacedOverlay], frameSize: CGSize) -> CGImage? {
+        guard let context = makeContext(size: frameSize) else { return nil }
         context.interpolationQuality = .high
         for placed in overlays {
-            let rect = blockRect(blockSize: placed.overlay.pixelSize, videoSize: videoSize, normalizedCenter: placed.center)
+            let rect = blockRect(blockSize: placed.overlay.pixelSize, frameSize: frameSize, normalizedCenter: placed.center)
             // Convert the top-left-origin rect into Core Graphics' bottom-left origin.
             let cgRect = CGRect(
                 x: rect.minX,
-                y: videoSize.height - rect.maxY,
+                y: frameSize.height - rect.maxY,
                 width: rect.width,
                 height: rect.height
             )
@@ -163,9 +164,9 @@ enum OverlayRenderer {
 
     // MARK: - Private helpers
 
-    /// Converts authored sizes into pixels for this video's resolution.
-    private static func scaled(_ style: OverlayStyle, for videoSize: CGSize) -> OverlayStyle {
-        let factor = min(videoSize.width, videoSize.height) / referenceNarrowSide
+    /// Converts authored sizes into pixels for a frame of this size.
+    private static func scaled(_ style: OverlayStyle, for frameSize: CGSize) -> OverlayStyle {
+        let factor = min(frameSize.width, frameSize.height) / referenceNarrowSide
         guard factor > 0, factor != 1 else { return style }
         var result = style
         result.fontSize = style.fontSize * factor

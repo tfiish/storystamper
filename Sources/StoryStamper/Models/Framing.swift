@@ -79,6 +79,13 @@ struct Framing: Equatable, Sendable {
         cropRect(in: source).size
     }
 
+    /// Whether this framing trims anything off the source: the one test for
+    /// whether an export crops, asked by the project, the exporter, and the
+    /// smoke test alike.
+    func crops(_ source: CGSize) -> Bool {
+        cropRect(in: source).size != source
+    }
+
     /// `cropRect` as fractions of the source, for a preview that draws the
     /// source at some other size entirely.
     func unitRect(in source: CGSize) -> CGRect {

@@ -189,7 +189,7 @@ enum Interaction {
     /// How close, in preview points, a drag must come to a midline before it
     /// snaps. Measured on screen so the feel is the same at any window size.
     static let snapTolerance: CGFloat = 9
-    /// Arrow-key step, in normalized video coordinates—roughly 4 px on a
+    /// Arrow-key step, in normalized frame coordinates—roughly 4 px on a
     /// 1080×1920 frame.
     static let nudgeFine: CGFloat = 0.002
     /// Shift-arrow step, for crossing the frame quickly.

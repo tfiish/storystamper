@@ -127,13 +127,12 @@ struct VideoPreviewView: View {
 
     private var previewCanvas: some View {
         GeometryReader { geometry in
-            if let video = project.video {
+            if let video = project.video, let frameSize = project.frameSize {
                 let videoRect = fittedRect(for: video.displaySize, in: geometry.size)
                 // The part of the video that is kept. Everything drawn over
                 // the video—guides, blocks, midlines—is placed in this rect
                 // rather than the video's, because this is the frame that is
                 // exported. With the original frame chosen the two are equal.
-                let frameSize = project.framing.frameSize(for: video.displaySize)
                 let frameRect = subrect(project.framing.unitRect(in: video.displaySize), of: videoRect)
                 ZStack(alignment: .topLeading) {
                     PlayerLayerView(player: project.player)
@@ -226,7 +225,7 @@ struct VideoPreviewView: View {
         let center = OverlayRenderer.clampedCenter(
             project.blocks[blockIndex].center,
             blockSize: overlay.pixelSize,
-            videoSize: frameSize
+            frameSize: frameSize
         )
         // The ring marks what the controls—and the arrow keys—are about to
         // act on, so it matters once there is a second block, and whenever the
@@ -287,7 +286,7 @@ struct VideoPreviewView: View {
                         project.blocks[blockIndex].center = OverlayRenderer.clampedCenter(
                             proposed,
                             blockSize: overlay.pixelSize,
-                            videoSize: frameSize
+                            frameSize: frameSize
                         )
                     }
                     .onEnded { _ in

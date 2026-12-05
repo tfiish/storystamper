@@ -1,7 +1,7 @@
 import Foundation
 
 /// One text overlay: its content, its style, and its center in normalized
-/// (0...1) video coordinates.
+/// (0...1) coordinates of the kept frame.
 struct OverlayBlock: Identifiable, Equatable, Sendable {
     let id: UUID
     var text: String
