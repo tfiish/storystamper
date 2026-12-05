@@ -42,7 +42,7 @@ final class StoryProject {
         didSet { persistSelectedStyle() }
     }
 
-    /// True while the story text field has keyboard focus, so the transport
+    /// True while the Story text field has keyboard focus, so the transport
     /// bar can give up the space bar rather than swallow it mid-sentence.
     var isEditingText = false
 

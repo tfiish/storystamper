@@ -3,7 +3,7 @@ import CoreGraphics
 import Foundation
 import UniformTypeIdentifiers
 
-/// Renders the story text blocks with Core Graphics, at whatever frame size it
+/// Renders the Story text blocks with Core Graphics, at whatever frame size it
 /// is handed: the kept frame's for the preview, the output's for the export.
 /// The two share this code and its placement math rather than one bitmap, and
 /// stay in step because sizes scale with the frame's narrow side.

@@ -15,8 +15,6 @@ struct IconButton: View {
     let systemName: String
     /// Shown on hover and read aloud by VoiceOver.
     let label: String
-    var glyphSize: CGFloat = IconSize.medium
-    var glyphWeight: Font.Weight = .regular
     /// Optional, and nullable on purpose: a caller can withdraw the shortcut
     /// while a text field has focus.
     var shortcut: KeyboardShortcut?
@@ -27,7 +25,7 @@ struct IconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: glyphSize, weight: glyphWeight))
+                .font(.system(size: IconSize.medium))
                 .frame(width: Metrics.overlayButton, height: Metrics.overlayButton)
         }
         .buttonStyle(.plain)

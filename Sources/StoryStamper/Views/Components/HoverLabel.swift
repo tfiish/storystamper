@@ -8,7 +8,6 @@ import SwiftUI
 /// delay is `Motion.tooltipDelay` rather than whatever AppKit allows.
 private struct HoverLabelModifier: ViewModifier {
     let text: String
-    let edge: VerticalEdge
 
     @State private var task: Task<Void, Never>?
     @State private var showing = false
@@ -16,7 +15,7 @@ private struct HoverLabelModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onHover { inside in hover(inside) }
-            .overlay(alignment: edge == .top ? .top : .bottom) { label }
+            .overlay(alignment: .top) { label }
     }
 
     @ViewBuilder
@@ -36,9 +35,7 @@ private struct HoverLabelModifier: ViewModifier {
                         }
                 }
                 .fixedSize()
-                .alignmentGuide(edge == .top ? .top : .bottom) { box in
-                    edge == .top ? box[.bottom] + Spacing.tight : box[.top] - Spacing.tight
-                }
+                .alignmentGuide(.top) { box in box[.bottom] + Spacing.tight }
                 .allowsHitTesting(false)
                 .transition(.opacity)
                 .zIndex(1)
@@ -60,11 +57,10 @@ private struct HoverLabelModifier: ViewModifier {
 }
 
 extension View {
-    /// Names this control on hover, after `Motion.tooltipDelay`.
-    ///
-    /// Pass `.bottom` where the control sits at the top of its container and a
-    /// label above it would be clipped.
-    func hoverLabel(_ text: String, edge: VerticalEdge = .top) -> some View {
-        modifier(HoverLabelModifier(text: text, edge: edge))
+    /// Names this control on hover, after `Motion.tooltipDelay`, in a label
+    /// above it. The one caller sits low in the preview, so there is no
+    /// below-the-control variant to choose; add one when a caller needs it.
+    func hoverLabel(_ text: String) -> some View {
+        modifier(HoverLabelModifier(text: text))
     }
 }

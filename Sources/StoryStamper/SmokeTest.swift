@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// Headless end-to-end export used during development:
-///     StoryStamper --smoke-export input.mp4 output.mp4 ["story text"]
+///     StoryStamper --smoke-export input.mp4 output.mp4 ["Story text"]
 ///                  [--source-resolution] [--story-frame[=position]] [--no-text]
 /// Exercises probe, render, and FFmpeg exactly as the UI does. Without
 /// `--source-resolution` the export is fitted to the Story frame, which is

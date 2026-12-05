@@ -31,7 +31,7 @@ struct StyleSidebarView: View {
         }
         .frame(width: project.styleSidebarWidth)
         // The transport bar gives up the space bar while this is true, so a
-        // space typed into the story text stays a space.
+        // space typed into the Story text stays a space.
         .onChange(of: textEditorFocused) { _, focused in
             project.isEditingText = focused
         }

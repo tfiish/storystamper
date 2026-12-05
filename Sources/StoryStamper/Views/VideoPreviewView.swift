@@ -47,7 +47,7 @@ struct VideoPreviewView: View {
             }
             // Bare Delete, which no menu item can carry: a key equivalent
             // beats the responder chain, so it would delete a block instead
-            // of a character while the story text had focus. Here it is
+            // of a character while the Story text had focus. Here it is
             // reached only while the preview itself holds focus.
             .onKeyPress(keys: [Self.deleteKey, .deleteForward], phases: [.down]) { _ in
                 deleteSelection()
@@ -452,7 +452,7 @@ private struct TransportBar: View {
                     // AppKit offers key equivalents to the view tree before
                     // the first responder sees the key, so an unconditional
                     // space shortcut would swallow spaces typed into the
-                    // story text.
+                    // Story text.
                     shortcut: project.isEditingText ? nil : KeyboardShortcut(.space, modifiers: [])
                 ) {
                     project.togglePlayback()

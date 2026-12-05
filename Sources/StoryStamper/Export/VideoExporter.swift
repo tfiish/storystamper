@@ -11,6 +11,10 @@ import Foundation
 /// location the user picked—the `defer` below sweeps the partial encode along
 /// with the overlay.
 enum VideoExporter {
+    /// `@concurrent` so the raster, the PNG write, and the wait on FFmpeg stay
+    /// off the main actor the caller runs on, even if the package later opts
+    /// into running nonisolated `async` functions on their caller's actor.
+    @concurrent
     static func export(
         videoInfo: VideoInfo,
         framing: Framing,

@@ -131,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // here that quitting actually destroys.
             return confirm(
                 title: "Quit \(AppInfo.displayName)?",
-                message: "Your story text will be discarded. Your text styling is kept.",
+                message: "Your Story text will be discarded. Your text styling is kept.",
                 confirmTitle: "Quit"
             )
         }

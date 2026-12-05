@@ -103,7 +103,7 @@ Sources/StoryStamper/
     │                            version
     ├── VideoPreviewView.swift   Center: preview canvas, drag, arrow keys, transport
     ├── PlayerLayerView.swift    Bare AVPlayerLayer host (exact geometry, no chrome)
-    ├── StyleSidebarView.swift   Right: story text, text style, background, export
+    ├── StyleSidebarView.swift   Right: Story text, text style, background, export
     ├── ExportStatusView.swift   Export progress and completion sheet
     ├── FailureSheet.swift       The one error presentation, selectable
     ├── AboutView.swift          What the app is for, with a repository link
@@ -259,7 +259,7 @@ One action, one name, wherever it is reached from—the control, the menu item, 
 
 **No trailing ellipses.** The platform convention would put one on every command that opens a panel, and several of this app's dozen commands do. A screen of trailing dots reads as noise rather than as a promise, so the convention is declined deliberately—not overlooked. An audit that rediscovers this should leave it alone.
 
-The object is a **block**: Title Case in a control label or menu item, lowercase in a sentence. Not "text block"—the section is already called Story Text and the menu is already called Text, so the noun was carrying the word twice. Instagram's **Story** is capitalized, always.
+The object is a **block**: Title Case in a control label or menu item, lowercase in a sentence. Not "text block"—the section is already called Story Text and the menu is already called Text, so the noun was carrying the word twice. Instagram's **Story** is capitalized, always, including in *Story text*.
 
 Helper text earns its place or goes. A line that tells someone what they would find out by looking—that blocks snap to the midlines, that styling the selected block styles the selected block—is a line they read once and skip forever, and it pushes the controls down for everyone.
 
