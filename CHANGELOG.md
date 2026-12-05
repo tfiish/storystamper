@@ -2,6 +2,15 @@
 
 Purpose of this document: a human-readable record of user-visible changes per version. Newest first.
 
+## 2.4.4 — 2026-12-05
+
+- **Cancel stops the export.** Pressing Cancel took the sheet away and left FFmpeg encoding behind it, all the way to the end of the clip, before throwing the result out. Nothing was ever written to the destination, but a 4K clip kept the machine busy for the length of an export nobody was waiting for. It now stops at once, and so does an export that is running when you quit.
+- **A canceled export can no longer close the sheet of the next one.** Starting a second export while the first was still winding down could have the first dismiss the second's progress sheet on its way out.
+- **A lone block can be selected again from the Text menu.** With one block, clicking the video away from it took the ring off, and Select Block 1 and Command-1 then did nothing, which is not what the 2.1.3 note says. Both bring the selection back now, and the arrow keys and Delete with it.
+- **The quit warning says "Your text styling is kept."** It used to list font, colors, background, and padding, which left out size and alignment—both of which are kept too.
+- **The README is true again in three places.** The privacy section's list of saved preferences includes the Area Guides toggle and the Return (Enter) choice. "How the renderer works" describes the renderer as it has been since 1.8.0: the preview and the export share code and math, not bitmaps, and the export draws the text again at the size it is exported at. And building the app needs Xcode 26 or later, not 16.
+- Nothing else looks different. Underneath, a clean build prints no warnings, two design tokens and a few conformances that nothing used are gone, and a round of comments and `DEVELOPING.md` lines that had fallen behind the code are correct again.
+
 ## 2.4.3 — 2026-12-05
 
 - **"Drag a video here" is much larger on the empty window**, and the line under it listing MP4, MOV, or M4V is larger too. With nothing loaded they are the only two things to read, and they were set at the size of a sheet title and of body copy.
