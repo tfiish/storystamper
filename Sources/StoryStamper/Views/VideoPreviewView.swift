@@ -161,6 +161,19 @@ struct VideoPreviewView: View {
                         showVertical: snappedToCenterX,
                         showHorizontal: snappedToCenterY
                     )
+
+                    // The preview takes keyboard focus but is drawn by hand,
+                    // so it gets no system ring. The block's dashed ring only
+                    // stands in once a block has rendered; with the text
+                    // still empty, Tab landed here and nothing changed. The
+                    // halo goes around the kept frame, the thing the arrow
+                    // keys act within, rather than the whole pane.
+                    Color.clear
+                        .frame(width: frameRect.width, height: frameRect.height)
+                        .focusHalo(previewFocused, shape: Rectangle())
+                        .offset(x: frameRect.minX, y: frameRect.minY)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
         }
@@ -219,8 +232,8 @@ struct VideoPreviewView: View {
         // act on, so it matters once there is a second block, and whenever the
         // preview has keyboard focus. Not while the preview is deselected,
         // which is the one state where the answer is nothing.
-        let isTarget = blockIndex == min(project.selectedIndex, project.blocks.count - 1)
-        let isSelected = isTarget && blockSelected && (project.blocks.count > 1 || previewFocused)
+        let isTarget = blockIndex == project.safeSelectedIndex
+        let isSelected = isTarget && blockSelected && (project.hasSeveralBlocks || previewFocused)
 
         return Image(decorative: overlay.cgImage, scale: 1)
             .resizable()

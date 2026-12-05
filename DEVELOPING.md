@@ -225,9 +225,11 @@ The emphasis ramp is convention rather than token, because SwiftUI's hierarchica
 
 ## Sheets
 
-Two shapes, deliberately. About is a document: fixed measure, left-aligned, a divider under the title. The export and failure sheets are outcomes: centered on an icon, sized to their content, because "Export Complete" and a 300-character FFmpeg error have no business being the same width.
+Two shapes, deliberately. About is a document: fixed measure, left-aligned, a divider under the title. The export and failure sheets are outcomes: centered on an icon, sized to their content, because "Export Complete" and a 2,000-character FFmpeg error have no business being the same width.
 
 Everything else about them is shared, and lives in [`SheetChrome.swift`](Sources/StoryStamper/Views/Components/SheetChrome.swift). Use `SheetTitle` for the heading and `.sheetChrome(width:)` for the frame; pass a width for a document, omit it for a status sheet. Wherever dismissing is all a button does, it reads **Done**.
+
+Every sheet is presented from one slot, in `MainWindowView`, because two `.sheet` modifiers on one window contend for the same presentation. While any of them is up, `StoryProject.isModalUp` is true, and every menu command that changes the project or opens a sheet is disabled on it. The view commands—Export Size, Area Guides, and Theme—change preferences rather than the project, so they stay live.
 
 ### The one `NSAlert`, and why it stays
 

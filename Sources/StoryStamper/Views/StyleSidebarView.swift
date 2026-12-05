@@ -54,7 +54,7 @@ struct StyleSidebarView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .disabled(project.blocks.count < 2)
+            .disabled(!project.hasSeveralBlocks)
 
             TextEditor(text: $project.selectedBlock.text)
                 .font(.appRegular)
@@ -72,7 +72,7 @@ struct StyleSidebarView: View {
                 Button("Remove Block", role: .destructive) {
                     project.requestRemoveSelectedBlock()
                 }
-                .disabled(project.blocks.count < 2)
+                .disabled(!project.canRemoveBlock)
             }
 
             Text("Drag or use arrow keys to reposition.")
@@ -97,7 +97,7 @@ struct StyleSidebarView: View {
             SliderRow(
                 title: "Size",
                 value: $project.selectedBlock.style.fontSize,
-                range: 24...160,
+                range: OverlayStyle.fontSizeRange,
                 format: { "\(Int($0))" },
                 spokenName: "Text size"
             )
@@ -114,7 +114,7 @@ struct StyleSidebarView: View {
             }
 
             LabeledContent("Color") {
-                ColorRow(presets: ColorPreset.text, selection: styleBinding(\.textColor))
+                ColorRow(spokenName: "Text color", presets: ColorPreset.text, selection: styleBinding(\.textColor))
             }
         }
     }
@@ -127,13 +127,13 @@ struct StyleSidebarView: View {
             // height rather than collapsing.
             Group {
                 LabeledContent("Color") {
-                    ColorRow(presets: ColorPreset.background, selection: styleBinding(\.backgroundColor))
+                    ColorRow(spokenName: "Background color", presets: ColorPreset.background, selection: styleBinding(\.backgroundColor))
                 }
 
                 SliderRow(
                     title: "Opacity",
                     value: $project.selectedBlock.style.backgroundOpacity,
-                    range: 0.1...1,
+                    range: OverlayStyle.backgroundOpacityRange,
                     format: { "\(Int($0 * 100))%" },
                     spokenName: "Background opacity",
                     // The slider stops at 10% so "enabled" always means
@@ -145,7 +145,7 @@ struct StyleSidebarView: View {
                 SliderRow(
                     title: "Padding",
                     value: $project.selectedBlock.style.padding,
-                    range: 0...64,
+                    range: OverlayStyle.paddingRange,
                     format: { "\(Int($0))" },
                     spokenName: "Background padding"
                 )

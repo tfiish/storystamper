@@ -10,8 +10,9 @@ struct SliderRow: View {
     /// Drives both the visible readout and the spoken value, so the two can
     /// never disagree.
     let format: (Double) -> String
-    /// Spoken name, when the visible label is too terse on its own—two
-    /// sections both have a row called "Color".
+    /// Spoken name, when the visible label leans on the section around it:
+    /// "Opacity" and "Padding" are the background's, which a screen reader
+    /// meeting the slider alone would not know.
     var spokenName: String?
     /// Read as an accessibility hint, and not drawn on hover. A slider states
     /// its value in its own readout, so a tooltip on top of one interrupted

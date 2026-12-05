@@ -86,8 +86,18 @@ final class StoryProject {
     }
 
     /// Whether the About sheet is showing. On the project because both the
-    /// sidebar footer and the menu bar open it.
+    /// sidebar footer and the menu bar open it, and because it shares the
+    /// window's one sheet slot with the export and failures.
     var isShowingAbout = false
+
+    /// Whether a sheet is up: an export running or finished, a failure, or
+    /// About. Every menu command that changes the project or opens a sheet
+    /// stands down on it, so nothing changes behind a sheet—Command-O during
+    /// an export used to load a clip that Export Complete's Clear Video then
+    /// cleared instead of the one exported.
+    var isModalUp: Bool {
+        failure != nil || exportPhase != .idle || isShowingAbout
+    }
 
     private struct CachedRender {
         let signature: Int
@@ -239,7 +249,7 @@ final class StoryProject {
         // Assigning `blocks` re-renders through `handleBlocksChange`, so the
         // preview catches up without a second pass here.
         blocks = snapshot.blocks
-        selectedIndex = min(max(snapshot.selectedIndex, 0), blocks.count - 1)
+        selectedIndex = clampedBlockIndex(snapshot.selectedIndex)
     }
 
     /// Classifies what an edit actually changed, so the right thing lands on
@@ -350,8 +360,15 @@ final class StoryProject {
 
     // MARK: - Block management
 
-    private var safeSelectedIndex: Int {
-        min(max(selectedIndex, 0), blocks.count - 1)
+    /// The selected block's index, always in range, so a stale value can
+    /// never crash after removal. Read this rather than `selectedIndex`
+    /// wherever the answer indexes `blocks`.
+    var safeSelectedIndex: Int {
+        clampedBlockIndex(selectedIndex)
+    }
+
+    private func clampedBlockIndex(_ index: Int) -> Int {
+        min(max(index, 0), blocks.count - 1)
     }
 
     var selectedBlock: OverlayBlock {
@@ -363,7 +380,7 @@ final class StoryProject {
     /// text. Double-clicking anything editable opens it for editing, and the
     /// text on the preview is the most editable thing in the window.
     func beginEditingText(blockIndex: Int) {
-        selectedIndex = min(max(blockIndex, 0), blocks.count - 1)
+        selectedIndex = clampedBlockIndex(blockIndex)
         textFocusRequests += 1
     }
 
@@ -371,7 +388,7 @@ final class StoryProject {
     /// here rather than setting `selectedIndex`, so asking for the block that
     /// is already selected still counts as asking.
     func selectBlock(_ blockIndex: Int) {
-        selectedIndex = min(max(blockIndex, 0), blocks.count - 1)
+        selectedIndex = clampedBlockIndex(blockIndex)
         selectionRequests += 1
     }
 
@@ -383,6 +400,18 @@ final class StoryProject {
     /// relative to its frame.
     var canAddBlock: Bool {
         video != nil && blocks.count < Self.maxBlocks
+    }
+
+    /// More than one block: the test for picking between them in the Block
+    /// picker, and for drawing the preview's ring without focus.
+    var hasSeveralBlocks: Bool {
+        blocks.count > 1
+    }
+
+    /// The last block stays, so there is always something to type into. The
+    /// same fact as `hasSeveralBlocks`, named for the question being asked.
+    var canRemoveBlock: Bool {
+        hasSeveralBlocks
     }
 
     var hasStoryText: Bool {
@@ -405,7 +434,7 @@ final class StoryProject {
     }
 
     private func removeSelectedBlock() {
-        guard blocks.count > 1 else { return }
+        guard canRemoveBlock else { return }
         registerUndo("Remove Block")
         blocks.remove(at: safeSelectedIndex)
         selectedIndex = 0
@@ -434,7 +463,7 @@ final class StoryProject {
     /// when it would not.
     @discardableResult
     func deleteSelectedBlock() -> Bool {
-        if blocks.count > 1 {
+        if canRemoveBlock {
             removeSelectedBlock()
             return true
         }
@@ -560,7 +589,7 @@ final class StoryProject {
     }
 
     func requestRemoveSelectedBlock() {
-        guard blocks.count > 1 else { return }
+        guard canRemoveBlock else { return }
         removeSelectedBlock()
     }
 
@@ -705,7 +734,7 @@ final class StoryProject {
     /// about whether a bitmap has finished drawing. The exporter rasterizes
     /// its own overlay at the output resolution anyway.
     var canExport: Bool {
-        video != nil && hasSomethingToExport && exportTask == nil
+        video != nil && hasSomethingToExport && exportTask == nil && !isModalUp
     }
 
     var isExporting: Bool {

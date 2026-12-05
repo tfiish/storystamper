@@ -13,7 +13,13 @@ struct StoryCommands: Commands {
         // opened ours; now both open the same sheet.
         CommandGroup(replacing: .appInfo) {
             Button("About \(AppInfo.displayName)") { project.isShowingAbout = true }
+                .disabled(project.isModalUp)
         }
+
+        // Every command below that changes the project or opens a sheet is
+        // disabled while one is up (`isModalUp`). The view commands—Export
+        // Size, Area Guides, and Theme—change preferences rather than the
+        // project, so they stay live.
 
         // No Settings item. The app has two preferences, and each sits on the
         // control it changes: the export size on the Export button, and what
@@ -31,6 +37,7 @@ struct StoryCommands: Commands {
                 project.chooseVideo()
             }
             .keyboardShortcut("o", modifiers: .command)
+            .disabled(project.isModalUp)
         }
 
         CommandGroup(after: .newItem) {
@@ -51,25 +58,26 @@ struct StoryCommands: Commands {
         CommandMenu("Text") {
             Button("Add Block") { project.addBlock() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
-                .disabled(!project.canAddBlock)
+                .disabled(!project.canAddBlock || project.isModalUp)
 
             // Not Command-Delete: that is delete-to-beginning-of-line in any
             // text view, and a menu key equivalent beats the responder chain,
             // so it would eat the shortcut while you were typing a caption.
             Button("Remove Block") { project.requestRemoveSelectedBlock() }
                 .keyboardShortcut(.delete, modifiers: [.command, .shift])
-                .disabled(project.blocks.count < 2)
+                .disabled(!project.canRemoveBlock || project.isModalUp)
 
             // No shortcut, for the same reason: bare Delete does this on the
             // preview, where it can be had only while the preview has focus.
             Button("Clear Text") { project.clearSelectedText() }
-                .disabled(!project.canClearText)
+                .disabled(!project.canClearText || project.isModalUp)
 
             Divider()
 
             ForEach(Array(project.blocks.enumerated()), id: \.element.id) { index, _ in
                 Button("Select Block \(index + 1)") { project.selectBlock(index) }
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                    .disabled(project.isModalUp)
             }
         }
 
@@ -78,12 +86,12 @@ struct StoryCommands: Commands {
             // bar, where it can stand down while the text field has focus. A
             // menu key equivalent could not.
             Button(project.isPlaying ? "Pause" : "Play") { project.togglePlayback() }
-                .disabled(project.video == nil)
+                .disabled(project.video == nil || project.isModalUp)
 
             Divider()
 
             Button("Clear Video") { project.requestClearVideo() }
-                .disabled(project.video == nil)
+                .disabled(project.video == nil || project.isModalUp)
         }
 
         CommandGroup(after: .sidebar) {

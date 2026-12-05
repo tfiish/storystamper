@@ -137,6 +137,16 @@ struct OverlayStyle: Codable, Hashable, Sendable {
     var backgroundOpacity: Double = 1
     var padding: Double = 20
 
+    /// What the sliders allow. Here rather than in the view so a saved value
+    /// is held to the same bounds on load: one saved by a build with wider
+    /// bounds would otherwise render as saved while its slider sat pinned at
+    /// an end.
+    static let fontSizeRange: ClosedRange<Double> = 24...160
+    /// Stops at 10% so "enabled" always means visible; removing the box is
+    /// the Text Background checkbox's job.
+    static let backgroundOpacityRange: ClosedRange<Double> = 0.1...1
+    static let paddingRange: ClosedRange<Double> = 0...64
+
     init() {}
 
     /// Decoded leniently so settings saved by an older version keep whatever
@@ -145,13 +155,26 @@ struct OverlayStyle: Codable, Hashable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let fallback = OverlayStyle()
         font = try container.decodeIfPresent(FontChoice.self, forKey: .font) ?? fallback.font
-        fontSize = try container.decodeIfPresent(Double.self, forKey: .fontSize) ?? fallback.fontSize
+        fontSize = Self.clamp(
+            try container.decodeIfPresent(Double.self, forKey: .fontSize) ?? fallback.fontSize,
+            to: Self.fontSizeRange
+        )
         alignment = try container.decodeIfPresent(TextAlignmentChoice.self, forKey: .alignment) ?? fallback.alignment
         textColor = try container.decodeIfPresent(RGBAColor.self, forKey: .textColor) ?? fallback.textColor
         backgroundEnabled = try container.decodeIfPresent(Bool.self, forKey: .backgroundEnabled) ?? fallback.backgroundEnabled
         backgroundColor = try container.decodeIfPresent(RGBAColor.self, forKey: .backgroundColor) ?? fallback.backgroundColor
-        backgroundOpacity = try container.decodeIfPresent(Double.self, forKey: .backgroundOpacity) ?? fallback.backgroundOpacity
-        padding = try container.decodeIfPresent(Double.self, forKey: .padding) ?? fallback.padding
+        backgroundOpacity = Self.clamp(
+            try container.decodeIfPresent(Double.self, forKey: .backgroundOpacity) ?? fallback.backgroundOpacity,
+            to: Self.backgroundOpacityRange
+        )
+        padding = Self.clamp(
+            try container.decodeIfPresent(Double.self, forKey: .padding) ?? fallback.padding,
+            to: Self.paddingRange
+        )
+    }
+
+    private static func clamp(_ value: Double, to range: ClosedRange<Double>) -> Double {
+        min(max(value, range.lowerBound), range.upperBound)
     }
 }
 

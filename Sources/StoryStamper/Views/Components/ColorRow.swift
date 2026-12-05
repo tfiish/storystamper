@@ -8,19 +8,28 @@ import SwiftUI
 /// control that already shows what it does, so a tooltip naming the color said
 /// nothing the swatch had not. They still carry a spoken label.
 struct ColorRow: View {
+    /// What the row colors, said before every control in it: "Text color:
+    /// White", "Custom background color". Two sections both have a row
+    /// labeled Color, and without this their swatches read identically.
+    /// Required rather than optional, so a third row cannot repeat that.
+    let spokenName: String
     let presets: [ColorSwatch]
     @Binding var selection: RGBAColor
 
     var body: some View {
         HStack(spacing: Spacing.small) {
             ForEach(presets) { preset in
-                SwatchButton(preset: preset, isSelected: selection.matches(preset.color)) {
+                SwatchButton(
+                    preset: preset,
+                    spokenName: "\(spokenName): \(preset.name)",
+                    isSelected: selection.matches(preset.color)
+                ) {
                     selection = preset.color
                 }
             }
 
             ColorPicker(
-                "Custom color",
+                "Custom \(spokenName.lowercased())",
                 selection: Binding(
                     get: { selection.color },
                     set: { selection = RGBAColor(color: $0) }
@@ -39,6 +48,7 @@ struct ColorRow: View {
 
 private struct SwatchButton: View {
     let preset: ColorSwatch
+    let spokenName: String
     let isSelected: Bool
     let action: () -> Void
 
@@ -72,7 +82,7 @@ private struct SwatchButton: View {
         .focusHalo(focused, shape: Circle())
         // No hover label: the swatch shows the color, and the ring and tick
         // show which one is on, so naming it on hover only repeated them.
-        .accessibilityLabel(preset.name)
+        .accessibilityLabel(spokenName)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }

@@ -18,9 +18,6 @@ struct SourceSidebarView: View {
             footer
         }
         .frame(width: Metrics.sourceSidebarWidth)
-        .sheet(isPresented: $project.isShowingAbout) {
-            AboutView()
-        }
     }
 
     private var footer: some View {
