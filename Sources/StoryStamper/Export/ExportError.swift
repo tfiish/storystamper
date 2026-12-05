@@ -24,7 +24,7 @@ enum ExportError: LocalizedError {
         case .wouldOverwriteSource:
             return "The export destination matches the source video. Choose a different location."
         case .nothingToStamp:
-            return "There is no story text to stamp onto the video."
+            return "There is no story text to stamp onto the video, and no frame to crop it to."
         case .couldNotSaveOutput(let detail):
             return "The video encoded, but could not be saved to that location: \(detail)"
         }

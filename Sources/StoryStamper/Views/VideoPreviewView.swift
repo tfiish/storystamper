@@ -124,23 +124,35 @@ struct VideoPreviewView: View {
         GeometryReader { geometry in
             if let video = project.video {
                 let videoRect = fittedRect(for: video.displaySize, in: geometry.size)
+                // The part of the video that is kept. Everything drawn over
+                // the video—guides, blocks, midlines—is placed in this rect
+                // rather than the video's, because this is the frame that is
+                // exported. With the original frame chosen the two are equal.
+                let frameSize = project.framing.frameSize(for: video.displaySize)
+                let frameRect = subrect(project.framing.unitRect(in: video.displaySize), of: videoRect)
                 ZStack(alignment: .topLeading) {
                     PlayerLayerView(player: project.player)
                         .frame(width: videoRect.width, height: videoRect.height)
                         .offset(x: videoRect.minX, y: videoRect.minY)
 
+                    // Not behind the Area Guides toggle: the guides are a
+                    // hint about Instagram, and this is what the export cuts.
+                    if frameRect != videoRect {
+                        CropShade(videoRect: videoRect, frameRect: frameRect)
+                    }
+
                     if project.showSafeArea {
-                        SafeAreaGuides(videoRect: videoRect)
+                        SafeAreaGuides(frameRect: frameRect)
                     }
 
                     ForEach(Array(project.blocks.enumerated()), id: \.element.id) { index, block in
                         if let overlay = project.overlay(for: block) {
-                            overlayView(overlay, blockIndex: index, video: video, videoRect: videoRect)
+                            overlayView(overlay, blockIndex: index, frameSize: frameSize, frameRect: frameRect)
                         }
                     }
 
                     CenterGuides(
-                        videoRect: videoRect,
+                        frameRect: frameRect,
                         showVertical: snappedToCenterX,
                         showHorizontal: snappedToCenterY
                     )
@@ -163,8 +175,20 @@ struct VideoPreviewView: View {
         }
     }
 
-    /// Aspect-fit rect for the video inside the available space; every overlay
-    /// coordinate conversion goes through this same rect.
+    /// The kept frame in preview points: a unit rect from `Framing`, laid
+    /// over wherever the video happens to be drawn.
+    private func subrect(_ unit: CGRect, of rect: CGRect) -> CGRect {
+        CGRect(
+            x: rect.minX + unit.minX * rect.width,
+            y: rect.minY + unit.minY * rect.height,
+            width: unit.width * rect.width,
+            height: unit.height * rect.height
+        )
+    }
+
+    /// Aspect-fit rect for the video inside the available space; the kept
+    /// frame is cut from it, and every overlay coordinate conversion goes
+    /// through that.
     private func fittedRect(for videoSize: CGSize, in container: CGSize) -> CGRect {
         guard videoSize.width > 0, videoSize.height > 0,
               container.width > 0, container.height > 0 else { return .zero }
@@ -178,13 +202,13 @@ struct VideoPreviewView: View {
         )
     }
 
-    private func overlayView(_ overlay: RenderedOverlay, blockIndex: Int, video: VideoInfo, videoRect: CGRect) -> some View {
-        let scale = videoRect.width / video.displaySize.width
+    private func overlayView(_ overlay: RenderedOverlay, blockIndex: Int, frameSize: CGSize, frameRect: CGRect) -> some View {
+        let scale = frameRect.width / frameSize.width
         let displaySize = CGSize(width: overlay.pixelSize.width * scale, height: overlay.pixelSize.height * scale)
         let center = OverlayRenderer.clampedCenter(
             project.blocks[blockIndex].center,
             blockSize: overlay.pixelSize,
-            videoSize: video.displaySize
+            videoSize: frameSize
         )
         // The ring marks what the controls—and the arrow keys—are about to
         // act on, so it matters once there is a second block, and whenever the
@@ -208,8 +232,8 @@ struct VideoPreviewView: View {
                 }
             }
             .position(
-                x: videoRect.minX + center.x * videoRect.width,
-                y: videoRect.minY + center.y * videoRect.height
+                x: frameRect.minX + center.x * frameRect.width,
+                y: frameRect.minY + center.y * frameRect.height
             )
             // Declared before the single tap, which is what lets a double
             // click reach this rather than being consumed as two selections.
@@ -226,17 +250,17 @@ struct VideoPreviewView: View {
                             dragStartCenter = project.blocks[blockIndex].center
                             select(blockIndex)
                         }
-                        guard let start = dragStartCenter, videoRect.width > 0, videoRect.height > 0 else { return }
+                        guard let start = dragStartCenter, frameRect.width > 0, frameRect.height > 0 else { return }
 
                         var proposed = CGPoint(
-                            x: start.x + value.translation.width / videoRect.width,
-                            y: start.y + value.translation.height / videoRect.height
+                            x: start.x + value.translation.width / frameRect.width,
+                            y: start.y + value.translation.height / frameRect.height
                         )
 
                         // Snap each axis independently to the midline, using a
                         // threshold expressed in screen points.
-                        let snapX = abs(proposed.x - 0.5) * videoRect.width < Interaction.snapTolerance
-                        let snapY = abs(proposed.y - 0.5) * videoRect.height < Interaction.snapTolerance
+                        let snapX = abs(proposed.x - 0.5) * frameRect.width < Interaction.snapTolerance
+                        let snapY = abs(proposed.y - 0.5) * frameRect.height < Interaction.snapTolerance
                         if snapX { proposed.x = 0.5 }
                         if snapY { proposed.y = 0.5 }
                         if snapX != snappedToCenterX { snappedToCenterX = snapX }
@@ -245,7 +269,7 @@ struct VideoPreviewView: View {
                         project.blocks[blockIndex].center = OverlayRenderer.clampedCenter(
                             proposed,
                             blockSize: overlay.pixelSize,
-                            videoSize: video.displaySize
+                            videoSize: frameSize
                         )
                     }
                     .onEnded { _ in
@@ -302,19 +326,19 @@ struct VideoPreviewView: View {
 
 /// Midlines that appear only while a drag is snapped to them.
 private struct CenterGuides: View {
-    let videoRect: CGRect
+    let frameRect: CGRect
     let showVertical: Bool
     let showHorizontal: Bool
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             if showVertical {
-                line(width: BorderWidth.hairline, height: videoRect.height)
-                    .offset(x: videoRect.midX, y: videoRect.minY)
+                line(width: BorderWidth.hairline, height: frameRect.height)
+                    .offset(x: frameRect.midX, y: frameRect.minY)
             }
             if showHorizontal {
-                line(width: videoRect.width, height: BorderWidth.hairline)
-                    .offset(x: videoRect.minX, y: videoRect.midY)
+                line(width: frameRect.width, height: BorderWidth.hairline)
+                    .offset(x: frameRect.minX, y: frameRect.midY)
             }
         }
         .allowsHitTesting(false)
@@ -331,17 +355,46 @@ private struct CenterGuides: View {
     }
 }
 
-/// Approximate zones where Instagram's own UI covers a Story. Visual guide
-/// only—never part of the export.
-private struct SafeAreaGuides: View {
+/// What the chosen frame leaves out, dimmed in place rather than hidden. The
+/// whole source stays on screen so the slice can be judged against what it is
+/// giving up, which is the entire job of picking one.
+private struct CropShade: View {
     let videoRect: CGRect
+    let frameRect: CGRect
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            zone(height: videoRect.height * Instagram.topSafeFraction, edge: .top)
+            shade(width: frameRect.minX - videoRect.minX)
                 .offset(x: videoRect.minX, y: videoRect.minY)
-            zone(height: videoRect.height * Instagram.bottomSafeFraction, edge: .bottom)
-                .offset(x: videoRect.minX, y: videoRect.maxY - videoRect.height * Instagram.bottomSafeFraction)
+            shade(width: videoRect.maxX - frameRect.maxX)
+                .offset(x: frameRect.maxX, y: videoRect.minY)
+            Rectangle()
+                .strokeBorder(Color.white.opacity(Opacity.rule), lineWidth: BorderWidth.hairline)
+                .frame(width: frameRect.width, height: frameRect.height)
+                .offset(x: frameRect.minX, y: frameRect.minY)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func shade(width: CGFloat) -> some View {
+        Rectangle()
+            .fill(Color.black.opacity(Opacity.discard))
+            .frame(width: max(width, .zero), height: videoRect.height)
+    }
+}
+
+/// Approximate zones where Instagram's own UI covers a Story. Visual guide
+/// only—never part of the export.
+private struct SafeAreaGuides: View {
+    let frameRect: CGRect
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            zone(height: frameRect.height * Instagram.topSafeFraction, edge: .top)
+                .offset(x: frameRect.minX, y: frameRect.minY)
+            zone(height: frameRect.height * Instagram.bottomSafeFraction, edge: .bottom)
+                .offset(x: frameRect.minX, y: frameRect.maxY - frameRect.height * Instagram.bottomSafeFraction)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -355,7 +408,7 @@ private struct SafeAreaGuides: View {
                     .fill(Color.white.opacity(Opacity.rule))
                     .frame(height: BorderWidth.hairline)
             }
-            .frame(width: videoRect.width, height: height)
+            .frame(width: frameRect.width, height: height)
     }
 }
 

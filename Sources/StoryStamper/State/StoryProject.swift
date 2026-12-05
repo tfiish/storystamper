@@ -22,6 +22,10 @@ final class StoryProject {
     private(set) var isPlaying = false
     private(set) var currentTime: Double = 0
 
+    /// Which part of the source frame is kept. Chosen per video rather than
+    /// remembered: it is a fact about this clip, in the way the text is.
+    private(set) var framing = Framing()
+
     /// The one thing that went wrong, waiting to be shown. Loading and
     /// exporting both land here—see `StoryFailure`.
     var failure: StoryFailure?
@@ -160,6 +164,7 @@ final class StoryProject {
     private enum UndoGroup: Equatable {
         case style(UUID)
         case placement(UUID)
+        case framePosition
     }
 
     private var openUndoGroup: UndoGroup?
@@ -172,12 +177,13 @@ final class StoryProject {
     /// cannot keep a half-torn-down player or render alive.
     private struct Snapshot: Sendable {
         let video: VideoInfo?
+        let framing: Framing
         let blocks: [OverlayBlock]
         let selectedIndex: Int
     }
 
     private func currentSnapshot() -> Snapshot {
-        Snapshot(video: video, blocks: blocks, selectedIndex: selectedIndex)
+        Snapshot(video: video, framing: framing, blocks: blocks, selectedIndex: selectedIndex)
     }
 
     /// Names the current state and puts it on the stack, for an action that is
@@ -215,6 +221,10 @@ final class StoryProject {
                 clearVideo()
             }
         }
+        // After the video, because adopting one resets the frame to that
+        // video's default, and before the blocks, because text is sized
+        // against the frame.
+        framing = snapshot.framing
         // Assigning `blocks` re-renders through `handleBlocksChange`, so the
         // preview catches up without a second pass here.
         blocks = snapshot.blocks
@@ -249,7 +259,7 @@ final class StoryProject {
 
         guard let group else { return }
         if openUndoGroup != group {
-            pushUndo(actionName, snapshot: Snapshot(video: video, blocks: oldBlocks, selectedIndex: selectedIndex))
+            pushUndo(actionName, snapshot: Snapshot(video: video, framing: framing, blocks: oldBlocks, selectedIndex: selectedIndex))
             openUndoGroup = group
         }
         scheduleUndoGroupClose()
@@ -270,6 +280,61 @@ final class StoryProject {
         undoGroupCloser?.cancel()
         undoGroupCloser = nil
         openUndoGroup = nil
+    }
+
+    // MARK: - Framing
+
+    /// The frame blocks are placed in and text is sized against: the source,
+    /// or the slice of it that is kept. Nil without a video.
+    var frameSize: CGSize? {
+        video.map { framing.frameSize(for: $0.displaySize) }
+    }
+
+    /// Whether the Story frame would trim anything off the loaded video. A
+    /// clip that is already 9:16 or narrower has no slice to choose.
+    var canChooseFrame: Bool {
+        video.map { Framing.canCrop($0.displaySize) } ?? false
+    }
+
+    /// Whether the chosen frame actually trims the loaded video. True is
+    /// enough to export on its own: turning a horizontal clip vertical is a
+    /// finished job whether or not anything is written on it.
+    var isCropping: Bool {
+        guard let video else { return false }
+        return framing.cropRect(in: video.displaySize).size != video.displaySize
+    }
+
+    var frameAspect: FrameAspect {
+        get { framing.aspect }
+        set {
+            guard newValue != framing.aspect else { return }
+            registerUndo("Frame")
+            framing.aspect = newValue
+            // The frame changed size, so every block is drawn again at it.
+            refreshOverlays()
+        }
+    }
+
+    /// Where the Story slice sits across the source. Sliding it never
+    /// re-renders text: the slice moves, but its size does not.
+    var framePosition: Double {
+        get { framing.position }
+        set {
+            let clamped = min(max(newValue, Framing.positionRange.lowerBound), Framing.positionRange.upperBound)
+            guard clamped != framing.position else { return }
+            registerFramePositionUndo()
+            framing.position = clamped
+        }
+    }
+
+    /// One slider drag is one Command-Z, the same bargain a style slider gets.
+    private func registerFramePositionUndo() {
+        guard !isRestoring, undoManager != nil else { return }
+        if openUndoGroup != .framePosition {
+            pushUndo("Frame Position", snapshot: currentSnapshot())
+            openUndoGroup = .framePosition
+        }
+        scheduleUndoGroupClose()
     }
 
     // MARK: - Block management
@@ -363,14 +428,14 @@ final class StoryProject {
     /// the same way a drag is, so the keyboard and the mouse cannot put a
     /// block anywhere the other could not.
     func nudgeSelectedBlock(dx: CGFloat, dy: CGFloat) {
-        guard let video else { return }
+        guard let frameSize else { return }
         let index = safeSelectedIndex
         guard let overlay = overlay(for: blocks[index]) else { return }
         let current = blocks[index].center
         blocks[index].center = OverlayRenderer.clampedCenter(
             CGPoint(x: current.x + dx, y: current.y + dy),
             blockSize: overlay.pixelSize,
-            videoSize: video.displaySize
+            videoSize: frameSize
         )
     }
 
@@ -397,7 +462,7 @@ final class StoryProject {
     /// dragging a slider are the two hottest paths in the app, and neither can
     /// afford to block on drawing text.
     private func refreshOverlays() {
-        guard let video else {
+        guard let frameSize else {
             cancelRenders()
             renderCache = [:]
             return
@@ -411,7 +476,7 @@ final class StoryProject {
 
         var kept: [UUID: CachedRender] = [:]
         for block in blocks {
-            let signature = signature(for: block, videoSize: video.displaySize)
+            let signature = signature(for: block, videoSize: frameSize)
             if let cached = renderCache[block.id], cached.signature == signature {
                 kept[block.id] = cached
                 continue
@@ -419,7 +484,7 @@ final class StoryProject {
             // Hold the previous bitmap while the new one is drawn, so the
             // preview never blinks empty between keystrokes.
             kept[block.id] = renderCache[block.id]
-            scheduleRender(block, signature: signature, videoSize: video.displaySize)
+            scheduleRender(block, signature: signature, videoSize: frameSize)
         }
         renderCache = kept
     }
@@ -528,6 +593,7 @@ final class StoryProject {
     private func adopt(_ info: VideoInfo) {
         pause()
         video = info
+        framing = .initial(for: info.displaySize)
         player.replaceCurrentItem(with: AVPlayerItem(asset: AVURLAsset(url: info.url)))
         currentTime = 0
         installLoopObserver()
@@ -552,6 +618,7 @@ final class StoryProject {
             self.endObserver = nil
         }
         video = nil
+        framing = Framing()
         currentTime = 0
         cancelRenders()
         // Setting `blocks` after `video` is already nil clears the render
@@ -605,12 +672,19 @@ final class StoryProject {
 
     // MARK: - Export
 
+    /// Whether an export would change anything: text to stamp, a frame to
+    /// crop to, or both. A video with neither would come out as a re-encode
+    /// of itself, which is not worth a button.
+    var hasSomethingToExport: Bool {
+        hasStoryText || isCropping
+    }
+
     /// Deliberately independent of the preview's render cache: whether there
-    /// is something to export is a fact about the text, not about whether a
-    /// bitmap has finished drawing. The exporter rasterizes its own overlay at
-    /// the output resolution anyway.
+    /// is something to export is a fact about the text and the frame, not
+    /// about whether a bitmap has finished drawing. The exporter rasterizes
+    /// its own overlay at the output resolution anyway.
     var canExport: Bool {
-        video != nil && hasStoryText && exportTask == nil
+        video != nil && hasSomethingToExport && exportTask == nil
     }
 
     var isExporting: Bool {
@@ -620,8 +694,9 @@ final class StoryProject {
 
     /// Prompts for a destination, then runs the export off the main actor.
     func beginExport() {
-        guard let video, hasStoryText else { return }
+        guard let video, hasSomethingToExport else { return }
         let blocks = self.blocks
+        let framing = self.framing
         let resolution = exportResolution
         pause()
 
@@ -638,6 +713,7 @@ final class StoryProject {
             do {
                 try await VideoExporter.export(
                     videoInfo: video,
+                    framing: framing,
                     blocks: blocks,
                     resolution: resolution,
                     outputURL: outputURL

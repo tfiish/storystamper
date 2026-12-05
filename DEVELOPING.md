@@ -16,6 +16,8 @@ Concretely, this rules out:
 - Per-keystroke or per-frame work that grows with video resolution. The overlay render cache exists precisely because rasterizing text at 4K on every keystroke was too slow.
 - Scope that turns a single-purpose utility into an editor: timelines, trimming, filters, animation, stickers, or more than three text blocks.
 
+**The Story crop is the one deliberate exception, and it is narrower than it looks.** A horizontal clip is not a Story until it is vertical, so cropping one is part of the single purpose rather than an addition to it—and it costs nothing, since the slice is cut before the scale and the encode and is under a third of the source. What it is: one fixed 9:16 slice at full height, positioned left to right, for the whole clip. What it must not become: other aspect ratios, zoom, vertical positioning, keyframes, or anything that follows a subject. Each of those is an editor feature wearing this one's clothes.
+
 Speed you have already paid for and must not give back: hardware H.264 encoding, audio remuxing instead of re-encoding, the signature-cached overlay renders, and live progress parsing. Each is called out under *Invariants worth preserving* below.
 
 When a change is a genuine trade—slower but meaningfully better—measure it first and say so in the pull request. "It only adds a few milliseconds" is not a measurement.
@@ -30,6 +32,8 @@ When a change is a genuine trade—slower but meaningfully better—measure it f
 | Build and install to /Applications | `./Scripts/make-app.sh --install` |
 | Regenerate the icon alone | `swift Scripts/make-icon.swift out.iconset` |
 | Headless export test | `.build/debug/StoryStamper --smoke-export in.mp4 out.mp4 ["text"]` |
+| Headless export, cropped | add `--story-frame`, or `--story-frame=0.25` for a position from 0 (left) to 1 (right) |
+| Headless export, crop only | add `--no-text` alongside `--story-frame`; on its own it must fail |
 | Design-system check | `./Scripts/check-style.sh` |
 
 There is no separate test target; the smoke test exercises the full probe → render → export pipeline (the same code paths the UI calls) without launching a window. If no text argument is given, it uses a string full of hostile characters—apostrophes, quotes, a percent sign, an em-dash, accents, and an emoji.
@@ -47,6 +51,8 @@ ffmpeg -f lavfi -i "testsrc2=size=1920x1080:rate=30:duration=3" \
        -c:v libx264 -pix_fmt yuv420p landscape.mp4
 ffmpeg -display_rotation 90 -i landscape.mp4 -c copy rotated.mov
 ```
+
+The `landscape.mp4` made on the way to the rotated fixture is also the fixture for the Story crop. Export it with `--story-frame` and the output should be 608 × 1080; export it without and it should still be 1920 × 1080, because an absent flag crops nothing.
 
 After exporting the rotated fixture, verify the output has upright dimensions and **no** `rotation` side data:
 
@@ -71,13 +77,15 @@ Sources/StoryStamper/
 │   ├── VideoInfo.swift          One-shot AVFoundation probe (rotation-aware size)
 │   ├── AppearanceChoice.swift   System, light, or dark, applied to NSApp
 │   ├── ExportPhase.swift        Where an export is in its lifecycle
+│   ├── Framing.swift            Which slice of the source is kept, and the math
 │   ├── ExportResolution.swift   Story frame or original quality, and the math
 │   ├── ExportCompletionAction.swift  Done or Clear Video: what Return presses
 │   ├── StoryFailure.swift       Anything that went wrong, in one shape
 │   └── InfoSheet.swift          Which of About or Settings is showing
 ├── State/
-│   └── StoryProject.swift       @Observable source of truth: video, playback,
-│                                text blocks (up to three), selection, and export
+│   └── StoryProject.swift       @Observable source of truth: video, framing,
+│                                playback, text blocks (up to three), selection,
+│                                and export
 ├── Support/
 │   ├── SettingsStore.swift      UserDefaults persistence for preferences
 │   ├── WindowCloseGuard.swift   Vetoes a window close, forwarding the rest
@@ -92,7 +100,8 @@ Sources/StoryStamper/
 └── Views/
     ├── MainWindowView.swift     Three-column layout, the one sheet slot
     ├── StoryCommands.swift      The menu bar
-    ├── SourceSidebarView.swift  Left: video, preview guides, theme, About, version
+    ├── SourceSidebarView.swift  Left: video, frame, preview guides, theme, About,
+    │                            version
     ├── VideoPreviewView.swift   Center: preview canvas, drag, arrow keys, transport
     ├── PlayerLayerView.swift    Bare AVPlayerLayer host (exact geometry, no chrome)
     ├── StyleSidebarView.swift   Right: story text, text style, background, export
@@ -117,10 +126,14 @@ Sources/StoryStamper/
 ## Invariants worth preserving
 
 - **Preview and export share code and math, not bitmaps.** Both go through `OverlayRenderer.renderBlock`, and `clampedCenter` and `blockRect` are the only placement math. The preview rasterizes at the source's resolution; the exporter rasterizes again at the *output* resolution, so text is drawn once at the size it will be seen at rather than drawn large and resampled. They still agree because style sizes are authored against a 1080-wide frame and scaled by the narrow side, and scaling preserves aspect—so a block occupies the same fraction of the frame at any resolution. Change that scaling rule and you break the match.
-- **Export never reads the preview's render cache.** `canExport` asks whether there is text, not whether a bitmap has finished drawing, and `VideoExporter` takes `[OverlayBlock]` and renders its own. This is what lets preview rendering be asynchronous without an export ever catching a stale or half-drawn overlay.
+- **Export never reads the preview's render cache.** `canExport` asks whether there is text or a crop, not whether a bitmap has finished drawing, and `VideoExporter` takes `[OverlayBlock]` and renders its own. This is what lets preview rendering be asynchronous without an export ever catching a stale or half-drawn overlay.
 - **Overlay rasterization happens off the main actor, coalesced.** Typing a caption and dragging a slider both invalidate the render, and on 4K footage a render is a bitmap thousands of pixels wide. `StoryProject.scheduleRender` keeps one in-flight task per block and holds the previous bitmap until the new one lands. Do not make this synchronous again.
 - **Scratch is never swept on the critical path.** Quitting renames the scratch root (`ExportScratch.discard`, constant time); the next launch deletes it in the background (`sweep`). A killed 4K export can leave gigabytes there, and deleting that at launch or quit is exactly the stall rule zero forbids.
-- **Overlay positions are normalized.** Each `OverlayBlock.center` is in 0...1 video coordinates. Never store window-pixel positions.
+- **Overlay positions are normalized.** Each `OverlayBlock.center` is in 0...1 coordinates of the kept frame. Never store window-pixel positions.
+- **Everything is measured against the kept frame, not the source.** `Framing.cropRect` is the only crop math, and `StoryProject.frameSize` is what the renderer, the placement clamp, and the preview's guides are handed. With Original chosen the frame is the source and nothing changes; with the Story slice chosen, a caller that reaches for `video.displaySize` instead will size and place text against pixels that are not exported. The preview draws the whole source and shades what is cut, so the frame rect there is a sub-rect of the video rect—blocks, safe-area guides, and midlines all take the former.
+- **An export needs text, a crop, or both—and only one of them.** `StoryProject.hasSomethingToExport` is the rule, and `VideoExporter` enforces the same one itself rather than trusting the caller. With a crop and no text there is no overlay PNG, no second FFmpeg input, and no overlay filter: the chain is otherwise identical, including the closing even-size crop and the rotation side-data strip. With neither, the export is refused, because the output would be the source re-encoded.
+- **The crop happens first in the filter graph.** Crop, then scale, then overlay: the scaler only touches kept pixels, and text is still composited at its final size. FFmpeg has already applied rotation metadata by then, so `cropRect` is in upright coordinates, the same space `VideoInfo.displaySize` is in. The slice width is rounded to a whole pixel rather than an even one on purpose—2160 high wants 1215 wide, and that is what lets the Story resolution land on exactly 1080 × 1920.
+- **Framing belongs to the video, not to the settings.** It is reset by `adopt`, carried in the undo `Snapshot`, and never written to `UserDefaults`. A landscape clip opens on the Story slice; anything upright opens whole.
 - **Blocks are capped at three** (`StoryProject.maxBlocks`) and require a loaded video, and re-rendering is signature-cached per block—dragging never re-rasterizes text, only text, style, or video changes do.
 - **User text never touches a shell or a filter string.** FFmpeg receives an argument array via `Process`, and the text itself only exists rasterized inside a PNG. Keep it that way when touching export code.
 - **Rotation:** FFmpeg auto-rotates input before the filter graph, and the `sidedata=mode=delete:type=DISPLAYMATRIX` filter strips the stale rotation side data FFmpeg 7 would otherwise copy into the output. Removing that filter reintroduces a double-rotation bug on phone footage.
@@ -239,6 +252,7 @@ One action, one name, wherever it is reached from—the control, the menu item, 
 | Remove a block | **Remove Block** |
 | Empty a block, keeping it | **Clear Text** |
 | Select one | **Select Block 1** |
+| Choose what part of the video is kept | **Frame**, and **Frame Position** for the slider's undo step |
 | Export | **Export Video** |
 
 **No trailing ellipses.** The platform convention would put one on every command that opens a panel, and five of this app's dozen commands do. A screen of trailing dots reads as noise rather than as a promise, so the convention is declined deliberately—not overlooked. An audit that rediscovers this should leave it alone.

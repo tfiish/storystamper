@@ -21,7 +21,7 @@ struct AboutView: View {
 
             Divider()
 
-            Text("Story Stamper adds text—and only text—to a vertical video in the style of an Instagram Story, then burns it permanently into a new MP4.")
+            Text("Story Stamper adds text to a vertical video in the style of an Instagram Story, then burns it permanently into a new MP4. It can also crop a horizontal video to vertical, with or without text.")
 
             Text("It exists for one workflow: stamping a video with text before you schedule it from Meta Business Suite. That way you never have to move the clip onto a phone just to add text and save it back.")
 

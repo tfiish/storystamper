@@ -2,6 +2,15 @@
 
 Purpose of this document: a human-readable record of user-visible changes per version. Newest first.
 
+## 2.3.0 — 2026-12-05
+
+- **A horizontal video can be cropped to a vertical one.** Drop one in and it opens already framed as a 9:16 Story, centered: the slice that will be exported stays bright on the preview and everything outside it is dimmed. A new Frame section in the left panel switches between that and Original, which keeps the whole video exactly as before.
+- **Position, under Frame, slides the slice left or right** over the part of the video you want. It is one fixed slice for the whole clip—nothing tracks a subject, and nothing zooms. Both controls are one Command-Z away, like everything else.
+- **Text, the area guides, and the snapping midlines all follow the frame**, not the video, so a block centered on the preview is centered in the Story you export. Text is sized against the slice as well, which means a caption takes up the same share of a cropped Story as of any other.
+- **A cropped video exports without any text on it.** Export Video used to wait for a caption; now turning a horizontal clip vertical is enough on its own, and text is optional on top. A video that is neither cropped nor captioned still has nothing to export, since the result would only be a copy of what went in.
+- **Cropping makes the export faster, not slower.** The slice is cut before anything is scaled or encoded, and it is under a third of a horizontal frame. It is never enlarged: a 1920 × 1080 source exports at 608 × 1080, and a 4K one at the full 1080 × 1920.
+- Frame only appears when there is something to crop. A video that is already 9:16 or narrower looks and behaves exactly as it did in 2.2.0.
+
 ## 2.2.0 — 2026-10-04
 
 - **The Export Complete sheet has a Clear Video button.** It does what Done does and then what Clear Video in the left panel does, so the next clip can be dropped straight in without a second click. The exported file and the original are not touched—only what is on screen goes, and Command-Z brings the clip and its text back.

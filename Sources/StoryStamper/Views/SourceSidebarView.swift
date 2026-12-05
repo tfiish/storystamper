@@ -9,6 +9,7 @@ struct SourceSidebarView: View {
         VStack(spacing: 0) {
             Form {
                 videoSection
+                frameSection
                 previewSection
                 themeSection
             }
@@ -110,6 +111,48 @@ struct SourceSidebarView: View {
             parts.append("\(rate) frames per second")
         }
         return parts.joined(separator: ", ")
+    }
+
+    /// Present only when the Story frame would trim something: a clip that
+    /// is already 9:16 has no slice to choose, and a section of controls that
+    /// can do nothing is worse than no section. It comes and goes with the
+    /// video, never while one is loaded, so nothing shifts under the pointer.
+    ///
+    /// Position stays put and goes disabled under Original, for the same
+    /// reason the block picker does: controls that stay beat controls that
+    /// move.
+    @ViewBuilder
+    private var frameSection: some View {
+        if project.canChooseFrame {
+            Section("Frame") {
+                GlyphPicker(
+                    title: "Frame",
+                    selection: $project.frameAspect,
+                    items: FrameAspect.allCases,
+                    name: { $0.displayName }
+                ) { aspect in
+                    Image(systemName: aspect.symbolName)
+                }
+
+                Slider(value: $project.framePosition, in: Framing.positionRange) {
+                    Text("Position")
+                }
+                .disabled(project.frameAspect != .story)
+                .accessibilityLabel("Frame position")
+                .accessibilityValue(spokenPosition)
+                .accessibilityHint("Chooses which part of the video the Story frame keeps.")
+            }
+        }
+    }
+
+    /// Left, center, and right are the three positions with names; anything
+    /// between is said as how far across it is.
+    private var spokenPosition: String {
+        let position = project.framePosition
+        if position == Framing.positionRange.lowerBound { return "Left" }
+        if position == Framing.positionRange.upperBound { return "Right" }
+        if position == Framing.centered { return "Center" }
+        return position.formatted(.percent.precision(.fractionLength(0)))
     }
 
     private var previewSection: some View {

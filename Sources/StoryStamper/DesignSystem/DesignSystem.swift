@@ -84,6 +84,9 @@ enum Opacity {
     static let scrim: Double = 0.5
     /// Large dimmed region that must stay see-through, such as a safe-area zone.
     static let wash: Double = 0.25
+    /// Video the chosen frame leaves out. Heavier than `wash`, because this
+    /// has to read as gone rather than as merely covered.
+    static let discard: Double = 0.65
     /// Thin light rule drawn over video.
     static let rule: Double = 0.5
     /// Border on a control sitting against the window background.

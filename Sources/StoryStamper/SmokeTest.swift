@@ -3,10 +3,18 @@ import Foundation
 
 /// Headless end-to-end export used during development:
 ///     StoryStamper --smoke-export input.mp4 output.mp4 ["story text"]
-///                  [--source-resolution]
+///                  [--source-resolution] [--story-frame[=position]] [--no-text]
 /// Exercises probe, render, and FFmpeg exactly as the UI does. Without
 /// `--source-resolution` the export is fitted to the Story frame, which is
 /// what the app itself defaults to.
+///
+/// `--story-frame` crops to the 9:16 slice the Frame picker offers, centered
+/// unless a position from 0 (left) to 1 (right) follows the equals sign.
+/// Without it the whole source is kept, whatever the app would have opened
+/// that clip on—a flag that is absent should not crop anything.
+///
+/// `--no-text` exports with no blocks at all, which only succeeds alongside a
+/// frame that crops: the crop-only export, with no overlay input to FFmpeg.
 ///
 /// Every phase is timed. Rule zero in DEVELOPING.md asks for a measurement
 /// before any change that might cost speed, and this is where that number
@@ -15,15 +23,33 @@ enum SmokeTest {
     static func run(arguments: [String]) {
         guard let flagIndex = arguments.firstIndex(of: "--smoke-export"),
               arguments.count > flagIndex + 2 else {
-            fputs("Usage: StoryStamper --smoke-export input output [text] [--source-resolution]\n", stderr)
+            fputs("Usage: StoryStamper --smoke-export input output [text] [--source-resolution] [--story-frame[=position]] [--no-text]\n", stderr)
             exit(2)
         }
         let inputURL = URL(fileURLWithPath: arguments[flagIndex + 1])
         let outputURL = URL(fileURLWithPath: arguments[flagIndex + 2])
-        let text = arguments.count > flagIndex + 3
+        // A flag in the text slot is a flag, not a caption reading
+        // "--story-frame".
+        let text = arguments.count > flagIndex + 3 && !arguments[flagIndex + 3].hasPrefix("--")
             ? arguments[flagIndex + 3]
             : "Smoke test:\nIt's 100% \"working\"—émojis too 🎉"
         let resolution: ExportResolution = arguments.contains("--source-resolution") ? .source : .story
+
+        let stampText = !arguments.contains("--no-text")
+
+        let frameFlag = "--story-frame"
+        var framing = Framing()
+        if let argument = arguments.first(where: { $0 == frameFlag || $0.hasPrefix(frameFlag + "=") }) {
+            framing.aspect = .story
+            if argument != frameFlag {
+                guard let position = Double(argument.dropFirst(frameFlag.count + 1)),
+                      Framing.positionRange.contains(position) else {
+                    fputs("SMOKE FAIL: \(frameFlag) takes a position from 0 to 1\n", stderr)
+                    exit(2)
+                }
+                framing.position = position
+            }
+        }
 
         Task.detached {
             let clock = ContinuousClock()
@@ -38,7 +64,14 @@ enum SmokeTest {
                 let rate = info.frameRateText ?? "unknown"
                 print("probe:    \(VideoInfo.dimensions(info.displaySize, separator: "x")), \(String(format: "%.2f", info.duration))s, \(rate) fps, audio: \(audio)  [\(elapsed(from: mark, clock: clock))]")
 
-                let outputSize = resolution.outputSize(for: info.displaySize)
+                let cropRect = framing.cropRect(in: info.displaySize)
+                if cropRect.size != info.displaySize {
+                    print("frame:    \(VideoInfo.dimensions(cropRect.size, separator: "x")) at x=\(Int(cropRect.minX))  (\(framing.aspect.displayName))")
+                } else if framing.aspect == .story {
+                    print("frame:    whole source  (already 9:16 or narrower)")
+                }
+
+                let outputSize = resolution.outputSize(for: cropRect.size)
                 print("output:   \(VideoInfo.dimensions(outputSize, separator: "x"))  (\(resolution.displayName))")
 
                 // A second, differently styled block exercises multi-block
@@ -46,21 +79,26 @@ enum SmokeTest {
                 var secondStyle = OverlayStyle()
                 secondStyle.fontSize = 44
                 secondStyle.backgroundEnabled = false
-                let blocks = [
+                let blocks = stampText ? [
                     OverlayBlock(text: text, style: OverlayStyle(), center: CGPoint(x: 0.5, y: 0.72)),
                     OverlayBlock(text: "Second block ✓", style: secondStyle, center: CGPoint(x: 0.5, y: 0.18)),
-                ]
+                ] : []
 
-                mark = clock.now
-                guard let sample = OverlayRenderer.renderBlock(text: text, style: OverlayStyle(), videoSize: outputSize) else {
-                    fputs("SMOKE FAIL: overlay render returned nil\n", stderr)
-                    exit(1)
+                if stampText {
+                    mark = clock.now
+                    guard let sample = OverlayRenderer.renderBlock(text: text, style: OverlayStyle(), videoSize: outputSize) else {
+                        fputs("SMOKE FAIL: overlay render returned nil\n", stderr)
+                        exit(1)
+                    }
+                    print("render:   \(VideoInfo.dimensions(sample.pixelSize, separator: "x")) px  [\(elapsed(from: mark, clock: clock))]")
+                } else {
+                    print("render:   none  (--no-text)")
                 }
-                print("render:   \(VideoInfo.dimensions(sample.pixelSize, separator: "x")) px  [\(elapsed(from: mark, clock: clock))]")
 
                 mark = clock.now
                 try await VideoExporter.export(
                     videoInfo: info,
+                    framing: framing,
                     blocks: blocks,
                     resolution: resolution,
                     outputURL: outputURL

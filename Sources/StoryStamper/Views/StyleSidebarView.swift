@@ -180,7 +180,9 @@ struct StyleSidebarView: View {
                     // "Open", not "Load": the same verb the drop screen, the
                     // File menu, and the open panel all use for this action.
                     footerHint("Open a video to enable these controls.")
-                } else if !project.hasStoryText {
+                } else if !project.hasSomethingToExport {
+                    // Not shown while a Story frame is cropping the video:
+                    // that is already an export, text or no text.
                     footerHint("Enter text to export.")
                 }
             }

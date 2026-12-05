@@ -2,8 +2,8 @@ import CoreGraphics
 import Foundation
 
 /// Orchestrates an export: renders the overlay at the output resolution,
-/// invokes FFmpeg to scale, composite, and re-encode, and cleans up after
-/// itself.
+/// invokes FFmpeg to crop, scale, composite, and re-encode, and cleans up
+/// after itself.
 ///
 /// FFmpeg encodes into the scratch directory, never straight to the
 /// destination. The finished file is moved into place only after FFmpeg exits
@@ -13,6 +13,7 @@ import Foundation
 enum VideoExporter {
     static func export(
         videoInfo: VideoInfo,
+        framing: Framing,
         blocks: [OverlayBlock],
         resolution: ExportResolution,
         outputURL: URL,
@@ -31,27 +32,38 @@ enum VideoExporter {
         // sizes are authored against a 1080-wide frame and scaled by the
         // narrow side, and scaling preserves aspect, so the text occupies the
         // same fraction of the frame either way—the preview still matches.
-        let outputSize = resolution.outputSize(for: videoInfo.displaySize)
+        //
+        // Everything from here on is measured against the kept frame, not the
+        // source: with a Story slice chosen, the frame is what is exported.
+        let cropRect = framing.cropRect(in: videoInfo.displaySize)
+        let outputSize = resolution.outputSize(for: cropRect.size)
         let overlays = blocks.compactMap { block -> PlacedOverlay? in
             OverlayRenderer
                 .renderBlock(text: block.text, style: block.style, videoSize: outputSize)
                 .map { PlacedOverlay(overlay: $0, center: block.center) }
         }
-        guard !overlays.isEmpty else { throw ExportError.nothingToStamp }
-
-        guard let canvas = OverlayRenderer.renderFullCanvas(
-            overlays: overlays,
-            videoSize: outputSize
-        ) else {
-            throw ExportError.overlayRenderFailed
-        }
+        // No text is fine as long as the frame is doing something: cropping a
+        // horizontal clip to vertical is an export in its own right. With
+        // neither, the output would be the source re-encoded.
+        let isCropping = cropRect.size != videoInfo.displaySize
+        guard !overlays.isEmpty || isCropping else { throw ExportError.nothingToStamp }
 
         let session = try ExportScratch.makeSession()
         defer { try? FileManager.default.removeItem(at: session) }
 
-        let overlayURL = session.appendingPathComponent("overlay.png")
         let stagedURL = session.appendingPathComponent("output.mp4")
-        try OverlayRenderer.writePNG(canvas, to: overlayURL)
+        var overlayURL: URL?
+        if !overlays.isEmpty {
+            guard let canvas = OverlayRenderer.renderFullCanvas(
+                overlays: overlays,
+                videoSize: outputSize
+            ) else {
+                throw ExportError.overlayRenderFailed
+            }
+            let url = session.appendingPathComponent("overlay.png")
+            try OverlayRenderer.writePNG(canvas, to: url)
+            overlayURL = url
+        }
 
         let useHardware = FFmpegService.supportsVideoToolbox(executable: ffmpeg)
         try await FFmpegService.run(
@@ -60,7 +72,8 @@ enum VideoExporter {
                 videoURL: videoInfo.url,
                 overlayURL: overlayURL,
                 outputURL: stagedURL,
-                scaleTo: outputSize == videoInfo.displaySize ? nil : outputSize,
+                cropTo: isCropping ? cropRect : nil,
+                scaleTo: outputSize == cropRect.size ? nil : outputSize,
                 useHardwareEncoder: useHardware,
                 hasAudio: videoInfo.hasAudio,
                 copyAudio: videoInfo.audioIsAAC
@@ -98,34 +111,48 @@ enum VideoExporter {
     /// only exists so the encoder never rejects an odd size.
     ///
     /// Scaling, when asked for, happens before the overlay so the text is
-    /// composited at its final size and never resampled.
+    /// composited at its final size and never resampled. Cropping to a chosen
+    /// frame happens before that, so the scaler only ever touches pixels that
+    /// are kept—a Story slice of a landscape clip is under a third of the
+    /// source, and encodes faster than the whole frame would have.
+    ///
+    /// With no overlay there is no second input and no overlay filter: the
+    /// same chain, minus the one step that had nothing to composite.
     private static func arguments(
         videoURL: URL,
-        overlayURL: URL,
+        overlayURL: URL?,
         outputURL: URL,
+        cropTo: CGRect?,
         scaleTo: CGSize?,
         useHardwareEncoder: Bool,
         hasAudio: Bool,
         copyAudio: Bool
     ) -> [String] {
-        let source: String
-        if let scaleTo {
-            source = "[0:v]scale=\(Int(scaleTo.width)):\(Int(scaleTo.height)):flags=lanczos[bg];[bg]"
-        } else {
-            source = "[0:v]"
+        var steps: [String] = []
+        if let cropTo {
+            steps.append("crop=\(Int(cropTo.width)):\(Int(cropTo.height)):\(Int(cropTo.minX)):\(Int(cropTo.minY))")
         }
-        let filter = source
-            + "[1:v]overlay=0:0:format=auto,crop=trunc(iw/2)*2:trunc(ih/2)*2,"
+        if let scaleTo {
+            steps.append("scale=\(Int(scaleTo.width)):\(Int(scaleTo.height)):flags=lanczos")
+        }
+        let finish = "crop=trunc(iw/2)*2:trunc(ih/2)*2,"
             + "format=yuv420p,sidedata=mode=delete:type=DISPLAYMATRIX[v]"
 
-        var args = [
-            "-y",
-            "-nostdin",
-            "-i", videoURL.path,
-            "-i", overlayURL.path,
-            "-filter_complex", filter,
-            "-map", "[v]",
-        ]
+        let filter: String
+        if overlayURL != nil {
+            let source = steps.isEmpty
+                ? "[0:v]"
+                : "[0:v]\(steps.joined(separator: ","))[bg];[bg]"
+            filter = source + "[1:v]overlay=0:0:format=auto," + finish
+        } else {
+            filter = "[0:v]" + (steps + [finish]).joined(separator: ",")
+        }
+
+        var args = ["-y", "-nostdin", "-i", videoURL.path]
+        if let overlayURL {
+            args += ["-i", overlayURL.path]
+        }
+        args += ["-filter_complex", filter, "-map", "[v]"]
 
         if hasAudio {
             args += ["-map", "0:a?"]

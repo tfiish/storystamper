@@ -1,12 +1,12 @@
 # Story Stamper
 
-A single-purpose macOS utility: drop in a vertical video, type up to three short blocks of Instagram Story-style text, position them by dragging, and export a new MP4 with the text permanently burned into the pixels.
+A single-purpose macOS utility: drop in a vertical video, type up to three short blocks of Instagram Story-style text, position them by dragging, and export a new MP4 with the text permanently burned into the pixels. Drop in a horizontal video instead and it also crops it to vertical, keeping whichever slice you pick—with text on it or without.
 
 ![The Story Stamper window in dark mode: a vertical video fills the center of the window with two text blocks placed over it, the video and preview controls sit in a panel on the left, and the story text and styling controls on the right.](docs/images/main-window.jpg)
 
 ## What it's for
 
-Story Stamper exists for one workflow: stamping a video with text before you schedule it to your Instagram story from Meta Business Suite. Scheduling tools let you upload a video, but not add Story-style text to it, so the usual workaround is to move the clip onto a phone, add text in the Instagram app, save it back, and pull it off again. This skips all of that. It adds text, and only text—no trimming, no filters, no stickers. It is extremely lightweight, and intentionally feature-poor, to allow you to quickly process a batch of videos in this one specific way.
+Story Stamper exists for one workflow: stamping a video with text before you schedule it to your Instagram story from Meta Business Suite. Scheduling tools let you upload a video, but not add Story-style text to it, so the usual workaround is to move the clip onto a phone, add text in the Instagram app, save it back, and pull it off again. This skips all of that. It adds text, crops a horizontal clip to a vertical one when it has to, and stops there—no trimming, no filters, no stickers. It is extremely lightweight, and intentionally feature-poor, to allow you to quickly process a batch of videos in this one specific way.
 
 ## How you're meant to use it
 
@@ -53,12 +53,13 @@ Because you compiled it yourself, macOS raises no Gatekeeper warning. (A `.app` 
 ## Using it
 
 1. Browse for your MP4, MOV, or M4V—or drag it into the window.
-2. Type your desired text in up to three independently styled text blocks. The video overlay updates live, preserving your line breaks and wrapping long lines automatically.
-3. Adjust font, size, alignment, color, background, and padding for each text block.
-4. Drag any text block where you want it on the preview, or select it and use the arrow keys (Shift + arrow moves it in larger steps). Dragging near the horizontal or vertical midline snaps to the guideline that appears. Double-click a block to jump straight back into its text, or press Delete to remove it—when it is the only block left, Delete clears its text instead. Clicking the video anywhere away from the blocks deselects, which takes the ring off and puts the arrow keys and Delete away until you pick a block again.
-5. Click Clear Video in the left panel to start over. The story text will clear along with the video, but your styling will carry over to the next clip. It does **not** ask first—but Command-Z puts the video and the text back (as it does for adding or removing a block, restyling one, and moving one).
-6. Click Export Video, choose a destination, and wait for the progress bar. Even a large (100+ MB) video file should process in under 30 seconds. The default filename appends `-story` so the source video is never overwritten. Nothing is written to that destination until the encode finishes, so a canceled or failed export leaves no half-written file behind. By default, exports are sized to a 1080-wide Story frame but you can export at the original resolution from the Settings menu.
-7. When the export finishes, click Done to keep the clip on screen for another pass, or Clear Video to close the sheet and empty the window in one click, ready for the next clip. Neither touches the file you just exported or the original. Return presses Done by default; you can make it press Clear Video instead from the Settings menu.
+2. If the video is horizontal, it opens already cropped to a vertical 9:16 Story frame: the part that will be exported stays bright on the preview, and the rest is dimmed. Under Frame in the left panel, drag Position to slide that frame left or right over the part you want, or choose Original to keep the whole video as it is. The frame is one fixed slice for the whole clip—it does not follow anything. A cropped video can be exported as it is, with no text at all. A video that is already vertical has nothing to crop, so Frame does not appear for it.
+3. Type your desired text in up to three independently styled text blocks. The video overlay updates live, preserving your line breaks and wrapping long lines automatically.
+4. Adjust font, size, alignment, color, background, and padding for each text block.
+5. Drag any text block where you want it on the preview, or select it and use the arrow keys (Shift + arrow moves it in larger steps). Dragging near the horizontal or vertical midline snaps to the guideline that appears. Double-click a block to jump straight back into its text, or press Delete to remove it—when it is the only block left, Delete clears its text instead. Clicking the video anywhere away from the blocks deselects, which takes the ring off and puts the arrow keys and Delete away until you pick a block again.
+6. Click Clear Video in the left panel to start over. The story text will clear along with the video, but your styling will carry over to the next clip. It does **not** ask first—but Command-Z puts the video and the text back (as it does for adding or removing a block, restyling one, moving one, and changing the frame).
+7. Click Export Video, choose a destination, and wait for the progress bar. Even a large (100+ MB) video file should process in under 30 seconds. The button needs something to do: text to stamp, a horizontal video to crop, or both. The default filename appends `-story` so the source video is never overwritten. Nothing is written to that destination until the encode finishes, so a canceled or failed export leaves no half-written file behind. By default, exports are sized to a 1080-wide Story frame but you can export at the original resolution from the Settings menu.
+8. When the export finishes, click Done to keep the clip on screen for another pass, or Clear Video to close the sheet and empty the window in one click, ready for the next clip. Neither touches the file you just exported or the original. Return presses Done by default; you can make it press Clear Video instead from the Settings menu.
 
 The style sidebar on the right can be resized by dragging the divider beside it. This setting, along with your theme and your text presentation settings (font, size, colors, background, padding, and alignment), persist between launches. Videos, text, and undo history do not.
 
@@ -67,6 +68,7 @@ Everything above is also in the menu bar, with shortcuts: Command-O to open or r
 ## Known limitations
 
 - At most three text blocks, each shown for the entire video—no animation, trimming, filters, or stickers, by design.
+- Cropping a horizontal video keeps one fixed 9:16 slice at full height for the whole clip. There is no zoom, no other shape, and nothing that tracks a subject. The slice is never enlarged, so a 1920 × 1080 source exports at 608 × 1080; a 4K one fills the full 1080 × 1920.
 - The safe-area guides are a reasonable approximation of where Instagram's UI covers a Story, not an exact measurement.
 - Output is 8-bit SDR H.264, so HDR sources lose their HDR grade.
 - Export requires an FFmpeg installation unless one is bundled into the app.
@@ -97,8 +99,8 @@ The app icon is generated from [Scripts/make-icon.swift](Scripts/make-icon.swift
 The core design goal is that the export matches the preview exactly, so both are fed by the same pixels:
 
 1. **Core Graphics renders each text block once**—font, color, alignment, rounded background box, and drop shadow (when there is no box)—at full source-video resolution ([OverlayRenderer.swift](Sources/StoryStamper/Rendering/OverlayRenderer.swift)).
-2. **The preview displays those same bitmaps**, scaled into the aspect-fit video rect. Each block's position is stored in normalized (0...1) video coordinates, so resizing the window never moves the exported text.
-3. **On export**, every block is composited onto one transparent canvas at full video size, saved as a temporary PNG, and FFmpeg overlays it at (0, 0) for the whole duration ([VideoExporter.swift](Sources/StoryStamper/Export/VideoExporter.swift)).
+2. **The preview displays those same bitmaps**, scaled into the aspect-fit video rect. Each block's position is stored in normalized (0...1) coordinates of the frame that is kept, so resizing the window never moves the exported text. When a horizontal video is cropped, that frame is the 9:16 slice rather than the whole video, and text is sized and placed against the slice.
+3. **On export**, FFmpeg crops to the chosen frame first, if there is one, so nothing downstream touches pixels that are being thrown away. Every block is composited onto one transparent canvas at full frame size, saved as a temporary PNG, and FFmpeg overlays it at (0, 0) for the whole duration ([VideoExporter.swift](Sources/StoryStamper/Export/VideoExporter.swift)).
 4. Output is H.264 plus AAC audio in an MP4 with `+faststart`. Dimensions, frame rate, and audio come straight from the source. Temporary files are deleted afterward.
 
 Encoding uses Apple's hardware encoder (`h264_videotoolbox`) whenever the installed FFmpeg provides it, which on Apple Silicon is dramatically faster than software encoding—a 38-second 4K clip exports in about 20 seconds instead of over ten minutes. Builds without it fall back to libx264 automatically. Audio is remuxed untouched when the source is already AAC, avoiding a needless re-encode.
