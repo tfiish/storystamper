@@ -34,7 +34,7 @@ extension View {
     /// Pass a `width` for a sheet whose measure should not depend on its
     /// content—a document, where a fixed column is what makes it readable.
     /// Omit it for a sheet that should size to what it is saying, which is
-    /// every status sheet: "Export Complete" and a 300-character FFmpeg error
+    /// every status sheet: "Export Complete" and a 2,000-character FFmpeg error
     /// have no business being the same width.
     func sheetChrome(width: CGFloat? = nil) -> some View {
         font(.appRegular)

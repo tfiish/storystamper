@@ -309,14 +309,22 @@ struct VideoPreviewView: View {
         guard let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }) else {
             return false
         }
-        provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier) { item, _ in
+        provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier) { item, error in
             var url: URL?
             if let data = item as? Data {
                 url = URL(dataRepresentation: data, relativeTo: nil)
             } else if let dropped = item as? URL {
                 url = dropped
             }
-            guard let url else { return }
+            guard let url else {
+                // The one way a drop could fail without a word: it goes to
+                // the failure sheet like every other load that does not work.
+                let detail = error?.localizedDescription ?? "The dropped item is not a file."
+                Task { @MainActor in
+                    project.failure = StoryFailure(loading: .unreadable(detail))
+                }
+                return
+            }
             Task { @MainActor in
                 // loadVideo owns the file-type rule, so the drop path and the
                 // open panel cannot disagree about what is acceptable.

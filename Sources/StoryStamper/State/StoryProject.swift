@@ -801,7 +801,7 @@ final class StoryProject {
         requestClearVideo()
     }
 
-    func revealExportInFinder() {
+    func showExportInFinder() {
         if case .completed(let url) = exportPhase {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         }

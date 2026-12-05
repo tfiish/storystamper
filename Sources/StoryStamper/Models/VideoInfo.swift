@@ -75,7 +75,7 @@ struct VideoInfo: Sendable {
             case .unsupportedType:
                 return "Unsupported File Type"
             case .noVideoTrack, .unreadable:
-                return "Could Not Load Video"
+                return "Could Not Open Video"
             }
         }
     }
@@ -94,7 +94,16 @@ struct VideoInfo: Sendable {
 
         let (naturalSize, transform, frameRate) = try await track.load(.naturalSize, .preferredTransform, .nominalFrameRate)
         let duration = try await asset.load(.duration)
-        let audioTracks = (try? await asset.loadTracks(withMediaType: .audio)) ?? []
+        // Not `try?`: an error here used to read as "no audio", and the
+        // exporter honors that with `-an`, so the export came out silent
+        // with nothing said. A file whose tracks cannot be listed is one that
+        // could not be opened.
+        let audioTracks: [AVAssetTrack]
+        do {
+            audioTracks = try await asset.loadTracks(withMediaType: .audio)
+        } catch {
+            throw ProbeError.unreadable(error.localizedDescription)
+        }
 
         // Apply the rotation transform so we work in upright display coordinates.
         let displayRect = CGRect(origin: .zero, size: naturalSize).applying(transform)

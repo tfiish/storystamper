@@ -8,7 +8,7 @@ enum ExportError: LocalizedError {
     case ffmpegFailed(status: Int32, detail: String)
     case wouldOverwriteSource
     case couldNotSaveOutput(String)
-    case nothingToStamp
+    case nothingToExport
 
     var errorDescription: String? {
         switch self {
@@ -23,7 +23,7 @@ enum ExportError: LocalizedError {
                 : "FFmpeg exited with status \(status): \(trimmed)"
         case .wouldOverwriteSource:
             return "The export destination matches the source video. Choose a different location."
-        case .nothingToStamp:
+        case .nothingToExport:
             return "There is no story text to stamp onto the video, and no frame to crop it to."
         case .couldNotSaveOutput(let detail):
             return "The video encoded, but could not be saved to that location: \(detail)"
@@ -37,7 +37,7 @@ enum ExportError: LocalizedError {
         switch self {
         case .ffmpegNotFound:
             return "FFmpeg Not Found"
-        case .overlayRenderFailed, .ffmpegFailed, .wouldOverwriteSource, .couldNotSaveOutput, .nothingToStamp:
+        case .overlayRenderFailed, .ffmpegFailed, .wouldOverwriteSource, .couldNotSaveOutput, .nothingToExport:
             return "Export Failed"
         }
     }

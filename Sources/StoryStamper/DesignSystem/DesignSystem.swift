@@ -254,6 +254,9 @@ enum Metrics {
     static let sheetWidth: CGFloat = 420
     /// Paragraph measure for wrapped body copy inside a sheet.
     static let sheetTextWidth: CGFloat = 280
+    /// The tallest a failure message grows before it scrolls, so a long
+    /// FFmpeg tail cannot push the Done button off the screen.
+    static let failureMessageMaxHeight: CGFloat = 240
     /// The export sheet's progress bar.
     static let progressWidth: CGFloat = 280
 }

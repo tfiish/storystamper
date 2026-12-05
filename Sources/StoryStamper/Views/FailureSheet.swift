@@ -22,12 +22,20 @@ struct FailureSheet: View {
 
             SheetTitle(failure.title)
 
-            Text(failure.message)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: Metrics.sheetTextWidth)
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
+            // Scrolls only once it is taller than the cap: the scroll view
+            // takes the message's own height up to there, so a short message
+            // sizes the sheet exactly as it did without one.
+            ScrollView {
+                Text(failure.message)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: Metrics.sheetTextWidth)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: Metrics.failureMessageMaxHeight)
+            .fixedSize(horizontal: false, vertical: true)
 
             Button("Done") { onDismiss() }
                 .keyboardShortcut(.defaultAction)

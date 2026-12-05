@@ -46,7 +46,7 @@ enum VideoExporter {
         // horizontal clip to vertical is an export in its own right. With
         // neither, the output would be the source re-encoded.
         let isCropping = cropRect.size != videoInfo.displaySize
-        guard !overlays.isEmpty || isCropping else { throw ExportError.nothingToStamp }
+        guard !overlays.isEmpty || isCropping else { throw ExportError.nothingToExport }
 
         let session = try ExportScratch.makeSession()
         defer { try? FileManager.default.removeItem(at: session) }
@@ -90,13 +90,34 @@ enum VideoExporter {
 
     /// Moves the finished encode into place. The save panel has already
     /// confirmed any overwrite, so replacing an existing file here is expected.
+    ///
+    /// An existing file is replaced in one step rather than deleted and then
+    /// moved over: if the move failed after the delete, the file being
+    /// replaced would already be gone. `replaceItemAt` leaves it untouched
+    /// unless the new one is in place.
+    ///
+    /// It only swaps within one volume, and scratch is on the startup disk,
+    /// so an export over a file on an external drive would fail. The encode
+    /// is first moved to a replacement directory on the destination's own
+    /// volume, which is a copy when the volumes differ, and swapped in from
+    /// there.
     private static func install(_ staged: URL, at destination: URL) throws {
         let manager = FileManager.default
         do {
-            if manager.fileExists(atPath: destination.path) {
-                try manager.removeItem(at: destination)
+            guard manager.fileExists(atPath: destination.path) else {
+                try manager.moveItem(at: staged, to: destination)
+                return
             }
-            try manager.moveItem(at: staged, to: destination)
+            let nearby = try manager.url(
+                for: .itemReplacementDirectory,
+                in: .userDomainMask,
+                appropriateFor: destination,
+                create: true
+            )
+            defer { try? manager.removeItem(at: nearby) }
+            let replacement = nearby.appendingPathComponent(destination.lastPathComponent)
+            try manager.moveItem(at: staged, to: replacement)
+            _ = try manager.replaceItemAt(destination, withItemAt: replacement)
         } catch {
             throw ExportError.couldNotSaveOutput(error.localizedDescription)
         }

@@ -32,7 +32,7 @@ struct ExportStatusView: View {
                 // also leaves the row holding exactly the two buttons the
                 // Return choice beneath it is about.
                 Button("Show in Finder") {
-                    project.revealExportInFinder()
+                    project.showExportInFinder()
                 }
                 .buttonStyle(.link)
 
