@@ -2,6 +2,11 @@
 
 Purpose of this document: a human-readable record of user-visible changes per version. Newest first.
 
+## 2.5.0—2026-12-05
+
+- **The middle of the window is a quiet light gray in light mode.** It used to open on AppKit's mid gray, a heavy slab between two near-white sidebars. Dark mode is unchanged.
+- **This version closes the sweep that ran from 2.4.4 to here**: the full consistency audit, every fix it called for, and every ruling on the questions it left open. The entries for 2.4.4 through 2.4.9 list what changed along the way.
+
 ## 2.4.9—2026-12-05
 
 - **The app's identifier is now `com.tfiish.storystamper`**, one word like the name. macOS keeps an app's preferences under its identifier, so this version opens with default settings: theme, text styling, Area Guides, sidebar width, export size, and what Return does all start over once.

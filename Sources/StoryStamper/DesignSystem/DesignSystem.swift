@@ -125,10 +125,19 @@ enum Palette {
     static let success = Color.green
     /// A failure, anywhere it is shown.
     static let warning = Color.orange
-    /// Around the video in the preview. AppKit's under-page color, which
-    /// SwiftUI has no name for: still a system semantic that tracks
-    /// appearance, named here so a view never reaches into AppKit for one.
-    static let backdrop = Color(nsColor: .underPageBackgroundColor)
+    /// Around the video in the preview, and behind the empty window's prompt.
+    ///
+    /// Dark mode keeps AppKit's under-page color. Light mode does not: there
+    /// it is a mid gray, about #A1A1A1, which made the empty window open on a
+    /// heavy slab between two near-white sidebars. A quiet light gray, a step
+    /// darker than the sidebar cards, keeps three distinct areas without it,
+    /// and footage still stands well clear of it once a video is open.
+    static let backdrop = Color(nsColor: NSColor(name: "StoryStamperBackdrop") { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? .underPageBackgroundColor
+            : lightBackdrop
+    })
+    private static let lightBackdrop = NSColor(srgbRed: 0xE3 / 255.0, green: 0xE3 / 255.0, blue: 0xE6 / 255.0, alpha: 1)
     /// The selected segment's fill, as AppKit's own segmented control draws it.
     static let segment = Color(nsColor: .controlColor)
 }
