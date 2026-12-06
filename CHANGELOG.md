@@ -2,6 +2,10 @@
 
 Purpose of this document: a human-readable record of user-visible changes per version. Newest first.
 
+## 2.4.9—2026-12-05
+
+- **The app's identifier is now `com.tfiish.storystamper`**, one word like the name. macOS keeps an app's preferences under its identifier, so this version opens with default settings: theme, text styling, Area Guides, sidebar width, export size, and what Return does all start over once.
+
 ## 2.4.8—2026-12-05
 
 - **The app is called StoryStamper everywhere**, one word: the app menu, Hide and Quit, the window title, About, the quit question, and the docs. The bundle used to carry both spellings.
