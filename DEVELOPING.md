@@ -108,7 +108,7 @@ Sources/StoryStamper/
     ├── FailureSheet.swift       The one error presentation, selectable
     ├── AboutView.swift          What the app is for, with a repository link
     └── Components/              Shared UI. Reach for one of these before writing
-        ├── GlyphPicker.swift    Segmented glyph control: caption, focus, keys
+        ├── GlyphPicker.swift    Segmented glyph control: on-demand caption, focus, keys
         ├── SliderRow.swift      Labeled slider plus fixed-width readout
         ├── ColorRow.swift       Preset swatches plus the system color picker
         ├── IconButton.swift     Icon-only button; label is required, not optional
@@ -213,7 +213,7 @@ That is enforced rather than remembered. `./Scripts/check-style.sh` reads every 
 | `Metrics` | named | Component sizes: sidebars, swatch, readout, sheets |
 | `Instagram` | named | Where Instagram's UI covers a Story |
 
-Use the `Font` helpers (`.appSmall`, `.appSmallDigits`, `.appRegular`, `.appTitle`, `.appSubtitle`, `.appDisplay`) rather than SwiftUI's semantic styles, whose sizes fall off the scale (`.callout` is 12 pt, `.title3` is 15 pt).
+Use the `Font` helpers (`.appSmall`, `.appSmallDigits`, `.appRegular`, `.appHeading`, `.appTitle`, `.appSubtitle`, `.appDisplay`) rather than SwiftUI's semantic styles, whose sizes fall off the scale (`.callout` is 12 pt, `.title3` is 15 pt).
 
 Icon sizes are deliberately a separate scale from text: glyphs are balanced optically against their surroundings. A `.font(.system(size:))` on an `Image` is fine; on a `Text` it is not.
 
@@ -271,6 +271,6 @@ Helper text earns its place or goes. A line that tells someone what they would f
 - Before writing a control, check `Views/Components`. A second copy of a slider row or an icon button is how the first drift starts.
 - Run `./Scripts/check-style.sh` before opening a pull request, or build the app bundle, which runs it for you.
 - Icon-only controls take a spoken label. `IconButton` and `GlyphPicker` both require one, so this is enforced rather than remembered.
-- A control that draws itself is reachable by keyboard: focusable, a `focusHalo`, arrow keys, and an `accessibilityAdjustableAction` where it has a range. `GlyphPicker` and `SidebarSplitter` are the two worked examples.
+- A control that draws itself is reachable by keyboard: focusable, a `focusHalo`, arrow keys, and an `accessibilityAdjustableAction` where it has a range. `GlyphPicker` and `SidebarSplitter` are the two worked examples. Where a click would otherwise leave a ring behind, as on `GlyphPicker`, focus with `.focusable(interactions: .activate)` so the ring appears for the keyboard only.
 - `KeyEquivalent.delete` is backspace, and only a menu shortcut ever matches it. A key *press* reports the Delete key as DEL, so `onKeyPress` and `keyboardShortcut` need different constants for the same physical key—`VideoPreviewView.deleteKey` is the one for presses. Matching the wrong one fails silently: the handler simply never runs.
 - Anything a hover label says, the accessibility layer says too—as a label where it names the control, as a hint where it explains one. Hover labels themselves are for icon-only controls, which have no other way to say what they are; a control that already shows its own value does not get one.

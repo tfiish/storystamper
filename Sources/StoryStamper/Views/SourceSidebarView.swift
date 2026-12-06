@@ -11,10 +11,10 @@ struct SourceSidebarView: View {
                 videoSection
                 frameSection
                 previewSection
-                themeSection
             }
             .formStyle(.grouped)
 
+            themeSection
             footer
         }
         .frame(width: Metrics.sourceSidebarWidth)
@@ -156,8 +156,16 @@ struct SourceSidebarView: View {
     /// Its own section, not a row under Preview: this changes the whole app,
     /// including the open, save, and color panels, rather than anything about
     /// the preview.
+    ///
+    /// Outside the Form rather than a Section in it, because a grouped Form
+    /// draws a card around every section, and a card around one control that
+    /// already draws its own track is a box in a box. Pinned under the Form,
+    /// it stays where it is however far the sections above it scroll.
     private var themeSection: some View {
-        Section("Theme") {
+        VStack(alignment: .leading, spacing: Spacing.small) {
+            Text("Theme")
+                .font(.appHeading)
+                .accessibilityAddTraits(.isHeader)
             GlyphPicker(
                 title: "Theme",
                 selection: $project.appearance,
@@ -167,5 +175,7 @@ struct SourceSidebarView: View {
                 Image(systemName: choice.symbolName)
             }
         }
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.bottom, Spacing.medium)
     }
 }

@@ -2,6 +2,12 @@
 
 Purpose of this document: a human-readable record of user-visible changes per version. Newest first.
 
+## 2.4.6 — 2026-12-05
+
+- **Theme sits on its own under the sidebar**, with no card around it. A card around one control that already draws its own track was a box in a box. It stays put at the bottom of the sidebar while the sections above it scroll.
+- **Clicking a glyph picker no longer leaves a focus ring around it.** Theme, Frame, Font, and Alignment take keyboard focus only from Tab, the way a system button does, so the ring appears when you are using the keyboard and not after every click.
+- **The name under a glyph picker shows only when it is useful**: while the pointer rests on the picker, where it names the glyph under the pointer; for a moment after you change it; and while the keyboard is on it. The rest of the time the line is empty. Its space is kept, so nothing below moves when the name appears, and selecting another text block or using the Theme menu does not flash a name under every picker at once.
+
 ## 2.4.5 — 2026-12-05
 
 - **Exporting over an existing file can no longer lose it.** Replacing a file used to delete the old one first and then move the new export into place, so a move that failed left neither. The new file is now swapped in, and the old one stays put unless the swap succeeds—on the startup disk or on any other.

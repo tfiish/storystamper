@@ -24,6 +24,9 @@ extension Font {
     static let appSmallDigits = Font.system(size: TextSize.small).monospacedDigit()
     /// Body copy and text input.
     static let appRegular = Font.system(size: TextSize.regular)
+    /// A section heading set outside a Form, matching the headers a grouped
+    /// Form draws for its own sections.
+    static let appHeading = Font.system(size: TextSize.regular, weight: .bold)
     /// Prominent headings, and the only font a sheet title takes.
     static let appTitle = Font.system(size: TextSize.title, weight: .semibold)
     /// Supporting copy under a display line: heading size without the weight,
@@ -143,6 +146,10 @@ enum Motion {
     /// Well under the system tooltip delay, which is not publicly settable—
     /// which is the whole reason these controls draw their own.
     static let tooltipDelay: Double = 0.25
+    /// How long a glyph picker keeps naming a choice after you make one, once
+    /// the pointer has gone: long enough to read one word, short enough that
+    /// the name is gone before you have looked away and back.
+    static let captionLinger: Double = 1.5
     /// Interpolation between FFmpeg's twice-a-second progress reports.
     static let progress: Double = 0.6
     /// How long a burst of edits of one kind stays a single undo step. Long
