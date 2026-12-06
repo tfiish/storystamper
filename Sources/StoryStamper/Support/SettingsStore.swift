@@ -19,7 +19,7 @@ enum SettingsStore {
         return style
     }
 
-    static func save(_ style: OverlayStyle) {
+    static func save(style: OverlayStyle) {
         if let data = try? JSONEncoder().encode(style) {
             UserDefaults.standard.set(data, forKey: styleKey)
         }
@@ -56,27 +56,27 @@ enum SettingsStore {
         UserDefaults.standard.set(Double(styleSidebarWidth), forKey: styleSidebarWidthKey)
     }
 
-    /// Defaults to the Story frame: it is what Instagram serves, and a 4K
+    /// Defaults to the Story size: it is what Instagram serves, and a 4K
     /// re-encode costs minutes and hundreds of megabytes for pixels the
     /// destination discards.
-    static func loadExportResolution() -> ExportResolution {
+    static func loadExportResolution() -> ExportResolutionChoice {
         guard let raw = UserDefaults.standard.string(forKey: exportResolutionKey),
-              let choice = ExportResolution(rawValue: raw) else { return .story }
+              let choice = ExportResolutionChoice(rawValue: raw) else { return .story }
         return choice
     }
 
-    static func save(exportResolution: ExportResolution) {
+    static func save(exportResolution: ExportResolutionChoice) {
         UserDefaults.standard.set(exportResolution.rawValue, forKey: exportResolutionKey)
     }
 
     /// Defaults to Done, which leaves the clip loaded for another pass.
-    static func loadExportCompletionAction() -> ExportCompletionAction {
+    static func loadExportCompletionAction() -> ExportCompletionChoice {
         guard let raw = UserDefaults.standard.string(forKey: exportCompletionActionKey),
-              let choice = ExportCompletionAction(rawValue: raw) else { return .done }
+              let choice = ExportCompletionChoice(rawValue: raw) else { return .done }
         return choice
     }
 
-    static func save(exportCompletionAction: ExportCompletionAction) {
+    static func save(exportCompletionAction: ExportCompletionChoice) {
         UserDefaults.standard.set(exportCompletionAction.rawValue, forKey: exportCompletionActionKey)
     }
 }

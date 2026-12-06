@@ -118,6 +118,10 @@ struct VideoPreviewView: View {
             Button("Browse") {
                 project.chooseVideo()
             }
+            // Browse leans on "Drag a video here" above it to say what is
+            // being browsed for. A screen reader can reach the button on its
+            // own, so it hears the action's real name.
+            .accessibilityLabel("Open Video")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())

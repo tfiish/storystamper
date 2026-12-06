@@ -1,10 +1,12 @@
 import AppKit
 import SwiftUI
 
-/// The menu bar. Everything the app can do has a menu item, which is what
-/// makes those actions discoverable, keyboard-reachable, and visible to
-/// assistive software—none of which a button in a sidebar gives you on its
-/// own. SwiftUI supplies the standard Edit menu around these.
+/// The menu bar. Every command and every choice the app offers has a menu
+/// item, which is what makes them discoverable, keyboard-reachable, and
+/// visible to assistive software—none of which a button in a sidebar gives you
+/// on its own. What is set by dragging—a slider, a block's position, the
+/// sidebar's width—has none, since a menu item cannot hold a continuous value.
+/// SwiftUI supplies the standard Edit menu around these.
 struct StoryCommands: Commands {
     @Bindable var project: StoryProject
 
@@ -19,7 +21,8 @@ struct StoryCommands: Commands {
         // Every command below that changes the project or opens a sheet is
         // disabled while one is up (`isModalUp`). The view commands—Export
         // Size, Area Guides, and Theme—change preferences rather than the
-        // project, so they stay live.
+        // project, so they stay live. Frame sits among them but is part of the
+        // project, and is undoable, so it stands down with the rest.
 
         // No Settings item. The app has two preferences, and each sits on the
         // control it changes: the export size on the Export button, and what
@@ -49,7 +52,7 @@ struct StoryCommands: Commands {
             // The same choice the arrow on the Export button offers, here so
             // it can be reached from the keyboard and without a video open.
             Picker("Export Size", selection: $project.exportResolution) {
-                ForEach(ExportResolution.allCases) { choice in
+                ForEach(ExportResolutionChoice.allCases) { choice in
                     Text(choice.displayName).tag(choice)
                 }
             }
@@ -98,6 +101,16 @@ struct StoryCommands: Commands {
             // Not Command-G, which is Find Next everywhere else on the system.
             Toggle("Area Guides", isOn: $project.showSafeArea)
                 .keyboardShortcut("a", modifiers: [.command, .shift])
+
+            // Disabled rather than hidden for a video with nothing to crop:
+            // a menu that changes shape with the clip is harder to learn than
+            // one item that is sometimes dim.
+            Picker("Frame", selection: $project.frameAspect) {
+                ForEach(FrameAspectChoice.allCases) { aspect in
+                    Text(aspect.displayName).tag(aspect)
+                }
+            }
+            .disabled(!project.canChooseFrame || project.isModalUp)
 
             Picker("Theme", selection: $project.appearance) {
                 ForEach(AppearanceChoice.allCases) { choice in

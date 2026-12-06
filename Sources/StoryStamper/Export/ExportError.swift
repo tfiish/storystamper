@@ -15,7 +15,7 @@ enum ExportError: LocalizedError {
         case .ffmpegNotFound:
             return "FFmpeg was not found. Install it with brew install ffmpeg, or bundle an ffmpeg binary with the app."
         case .overlayRenderFailed:
-            return "The text overlay image could not be rendered."
+            return "The text could not be drawn."
         case .ffmpegFailed(let status, let detail):
             let trimmed = detail.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty

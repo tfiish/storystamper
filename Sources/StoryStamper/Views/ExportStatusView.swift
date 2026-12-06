@@ -72,11 +72,11 @@ struct ExportStatusView: View {
     /// the choice lived on another sheet. It is made right under these
     /// buttons now, and a button that jumps when you click a radio beside it
     /// is worse than a blue one in the middle.
-    private var closingActions: [ExportCompletionAction] {
+    private var closingActions: [ExportCompletionChoice] {
         [.clearVideo, .done]
     }
 
-    private func close(with action: ExportCompletionAction) {
+    private func close(with action: ExportCompletionChoice) {
         switch action {
         case .done: project.finishExport()
         case .clearVideo: project.finishExportAndClearVideo()

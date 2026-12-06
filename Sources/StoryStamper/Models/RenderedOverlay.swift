@@ -8,9 +8,3 @@ struct RenderedOverlay: @unchecked Sendable {
     /// Size of the block in that frame's pixels.
     let pixelSize: CGSize
 }
-
-/// A rendered block paired with its normalized center, ready for compositing.
-struct PlacedOverlay: Sendable {
-    let overlay: RenderedOverlay
-    let center: CGPoint
-}

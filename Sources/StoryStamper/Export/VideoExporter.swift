@@ -19,7 +19,7 @@ enum VideoExporter {
         videoInfo: VideoInfo,
         framing: Framing,
         blocks: [OverlayBlock],
-        resolution: ExportResolution,
+        resolution: ExportResolutionChoice,
         outputURL: URL,
         onProgress: @escaping @Sendable (Double) -> Void
     ) async throws {

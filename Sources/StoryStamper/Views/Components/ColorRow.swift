@@ -4,6 +4,11 @@ import SwiftUI
 /// else. The active preset gets a ring and a tick—two channels, so selection
 /// never rests on color alone.
 ///
+/// The ring is neutral, not the accent color. In the accent color it sat
+/// exactly where the focus halo is drawn and read as focus, with two of them on
+/// screen at once. Blue is for keyboard focus alone; selection is drawn the way
+/// the glyph pickers draw it, in the text color.
+///
 /// The swatches carry no hover label. They are the one kind of icon-only
 /// control that already shows what it does, so a tooltip naming the color said
 /// nothing the swatch had not. They still carry a spoken label.
@@ -64,8 +69,8 @@ private struct SwatchButton: View {
                 }
                 .overlay {
                     Circle()
-                        .strokeBorder(Color.accentColor, lineWidth: BorderWidth.emphasis)
-                        .padding(-Spacing.tight)
+                        .strokeBorder(Color.primary.opacity(Opacity.ring), lineWidth: BorderWidth.emphasis)
+                        .padding(-Spacing.hair)
                         .opacity(isSelected ? 1 : 0)
                 }
                 .overlay {

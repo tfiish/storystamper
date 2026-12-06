@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 enum OverlayRenderer {
     /// The text block may occupy at most this fraction of the frame's width.
     static let maxWidthFraction: CGFloat = 0.92
-    /// Style sizes are authored against a 1080-wide Story frame and scaled to
+    /// Style sizes are authored against the 1080-wide Story size and scaled to
     /// the frame being drawn, so "size 72" looks the same on 1080p and 4K footage
     /// instead of rendering half as large on the latter.
     static let referenceNarrowSide: CGFloat = 1080

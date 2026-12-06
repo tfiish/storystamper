@@ -5,7 +5,7 @@ enum AppInfo {
     /// installed app; `swift run` produces a bare executable with no
     /// Info.plist, so keep `developmentVersion` in step with Support/Info.plist.
     static let displayName = "Story Stamper"
-    static let developmentVersion = "2.4.6"
+    static let developmentVersion = "2.4.7"
     static let repositoryURL = URL(string: "https://github.com/tfiish/storystamper")
     /// The repository as a link reads in a sentence: the URL without its
     /// scheme. Derived, so the text and its destination cannot disagree.

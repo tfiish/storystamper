@@ -71,15 +71,22 @@ Sources/StoryStamper/
 ├── DesignSystem/
 │   └── DesignSystem.swift       Every number the interface draws with
 ├── Models/                      Value types. Little behavior beyond their own data.
-│   ├── OverlayStyle.swift       Codable style settings + font/color/alignment enums
+│   ├── OverlayStyle.swift       Codable style settings for one block
+│   ├── RGBAColor.swift          A color that round-trips Codable, SwiftUI, and CG
+│   ├── FontChoice.swift         The four fonts, and how each is drawn
+│   ├── TextAlignmentChoice.swift  Left, center, or right
+│   ├── ColorSwatch.swift        One named one-click color
+│   ├── ColorPreset.swift        The text and background swatch rows
 │   ├── OverlayBlock.swift       One block: content, style, normalized center
-│   ├── RenderedOverlay.swift    A rasterized block, and one placed for compositing
+│   ├── RenderedOverlay.swift    A rasterized block
+│   ├── PlacedOverlay.swift      A rasterized block placed for compositing
 │   ├── VideoInfo.swift          One-shot AVFoundation probe (rotation-aware size)
 │   ├── AppearanceChoice.swift   System, light, or dark, applied to NSApp
 │   ├── ExportPhase.swift        Where an export is in its lifecycle
+│   ├── FrameAspectChoice.swift  Original or Story (9:16)
 │   ├── Framing.swift            Which slice of the source is kept, and the math
-│   ├── ExportResolution.swift   Story frame or original quality, and the math
-│   ├── ExportCompletionAction.swift  Done or Clear Video: what Return presses
+│   ├── ExportResolutionChoice.swift  Story size or original quality, and the math
+│   ├── ExportCompletionChoice.swift  Done or Clear Video: what Return presses
 │   └── StoryFailure.swift       Anything that went wrong, in one shape
 ├── State/
 │   └── StoryProject.swift       @Observable source of truth: video, framing,
@@ -121,6 +128,8 @@ Sources/StoryStamper/
         └── FontSample.swift     Font specimens rasterized in their own typefaces
 ```
 
+**One type per file under `Models/`, named for the type.** An enum that is one choice among fixed options, picked in a control, ends in `Choice`—`FontChoice`, `FrameAspectChoice`, `ExportResolutionChoice`—so the next one does not have to decide. `SettingsStore` labels every `save` by what it saves.
+
 ## Invariants worth preserving
 
 - **Preview and export share code and math, not bitmaps.** Both go through `OverlayRenderer.renderBlock`, and `clampedCenter` and `blockRect` are the only placement math. The preview rasterizes at the kept frame's resolution; the exporter rasterizes again at the *output* resolution, so text is drawn once at the size it will be seen at rather than drawn large and resampled. They still agree because style sizes are authored against a 1080-wide frame and scaled by the narrow side, and scaling preserves aspect—so a block occupies the same fraction of the frame at any resolution. Change that scaling rule and you break the match.
@@ -137,7 +146,7 @@ Sources/StoryStamper/
 - **Rotation:** FFmpeg auto-rotates input before the filter graph, and the `sidedata=mode=delete:type=DISPLAYMATRIX` filter strips the stale rotation side data FFmpeg 7 would otherwise copy into the output. Removing that filter reintroduces a double-rotation bug on phone footage.
 - **Font size and padding are authored against a 1080-wide frame** and multiplied by `min(width, height) / 1080` in `OverlayRenderer.scaled(_:for:)`. Window size never affects them; video resolution scales them proportionally so a setting looks the same on 1080p and 4K.
 - **Only the first audio stream is mapped** (`0:a:0?`), the same one `VideoInfo` probes. iPhone clips with spatial audio carry a second `apac` track that FFmpeg reads as codec `none`; mapping all audio (`0:a?`) makes the MP4 muxer refuse to write a header, and the whole export fails.
-- **Exports default to the Story frame.** `ExportResolution.story` fits the narrow side to 1080 and never upscales. On the 4K fixture this is 40 MB in 16 s against 99 MB in 21 s, for a destination that serves 1080 × 1920 either way. `.source` is the other choice in the Export button's menu, and in File > Export Size; the button's label always names the current one.
+- **Exports default to the Story size.** `ExportResolutionChoice.story` fits the narrow side to 1080 and never upscales. On the 4K fixture this is 40 MB in 16 s against 99 MB in 21 s, for a destination that serves 1080 × 1920 either way. `.source` is the other choice in the Export button's menu, and in File > Export Size; the button's label always names the current one.
 - **Export prefers `h264_videotoolbox`.** `FFmpegService.supportsVideoToolbox` probes `ffmpeg -encoders` per export (about 30 ms) and `VideoExporter` falls back to libx264 `veryfast` when it is missing. On a 38-second 4K clip this is the difference between roughly 20 seconds and over ten minutes, so do not "simplify" it back to a single software encoder.
 - **Nothing is written to the user's chosen destination until the encode succeeds.** FFmpeg writes into `ExportScratch`, and `VideoExporter.install` moves the finished file into place. A cancel, a failure, or a quit therefore leaves no truncated MP4 behind. Do not "simplify" this by pointing FFmpeg at the destination.
 - **Destructive actions go through `requestClearVideo` and `requestRemoveSelectedBlock`.** Those are the only two paths that discard typed text, and the private half of each is where the undo step is registered. Calling `clearVideo` or `removeSelectedBlock` directly would throw text away with no way back, which is why both are private. There is no confirmation prompt any more: 1.8.2 decided that a warning and an undo stack are two answers to the same question, and kept the better one. Quitting still asks, because undo does not survive it.
@@ -168,6 +177,8 @@ For launch time, which the smoke test cannot cover, quit the app first and time 
 ## Releasing
 
 Bump `CFBundleShortVersionString` and `CFBundleVersion` in `Support/Info.plist`, and keep `AppInfo.developmentVersion` in step—the sidebar footer reads the bundle when installed and falls back to that constant under `swift run`. Add a `CHANGELOG.md` entry, then `./Scripts/make-app.sh --install`.
+
+`make-app.sh` refuses a release that has a style violation or a compiler warning: it runs `check-style.sh` first, and builds with `-warnings-as-errors`. Fix the warning rather than building around it.
 
 Then tag it, and push the tag:
 
@@ -247,7 +258,7 @@ One action, one name, wherever it is reached from—the control, the menu item, 
 
 | Action | Name |
 | --- | --- |
-| Load a video | **Open Video** when none is loaded, **Replace Video** when one is. The empty window's button says **Browse** instead: it sits under "Drag a video here", which already names the thing, so the button only has to name the other way in |
+| Load a video | **Open Video** when none is loaded, **Replace Video** when one is. The empty window's button says **Browse** instead: it sits under "Drag a video here", which already names the thing, so the button only has to name the other way in. VoiceOver still hears **Open Video**, since it can reach the button without the line above it |
 | Discard the video | **Clear Video** |
 | Add a block | **Add Block** |
 | Remove a block | **Remove Block** |
@@ -261,12 +272,14 @@ One action, one name, wherever it is reached from—the control, the menu item, 
 
 The object is a **block**: Title Case in a control label or menu item, lowercase in a sentence. Not "text block"—the section is already called Story Text and the menu is already called Text, so the noun was carrying the word twice. Instagram's **Story** is capitalized, always, including in *Story text*.
 
+Every alert and sheet title is Title Case, questions included: **Could Not Open Video**, **Export Complete**, **Quit While an Export Is Running?** A title is a label, not a sentence, even when it ends in a question mark.
+
 Helper text earns its place or goes. A line that tells someone what they would find out by looking—that blocks snap to the midlines, that styling the selected block styles the selected block—is a line they read once and skip forever, and it pushes the controls down for everyone.
 
 ## Style rules for this repo
 
 - Oxford comma in any list, in code comments, UI copy, and docs alike.
-- Em-dashes sit directly between words—like this—with no surrounding spaces.
+- Em-dashes sit directly between words—like this—with no surrounding spaces, everywhere and without exception: prose, headings, the changelog's version headings, code comments, and UI strings.
 - Comments only where behavior is non-obvious; no force unwraps.
 - Before writing a control, check `Views/Components`. A second copy of a slider row or an icon button is how the first drift starts.
 - Run `./Scripts/check-style.sh` before opening a pull request, or build the app bundle, which runs it for you.

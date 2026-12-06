@@ -1,29 +1,5 @@
 import CoreGraphics
 
-/// Which shape of the source is kept.
-enum FrameAspect: String, CaseIterable, Identifiable, Sendable {
-    /// The whole source frame, whatever shape it is.
-    case original
-    /// A 9:16 slice at full height, which is the shape Instagram shows a Story in.
-    case story
-
-    var id: String { rawValue }
-
-    var displayName: String {
-        switch self {
-        case .original: return "Original"
-        case .story: return "Story (9:16)"
-        }
-    }
-
-    var symbolName: String {
-        switch self {
-        case .original: return "rectangle"
-        case .story: return "rectangle.portrait"
-        }
-    }
-}
-
 /// Which part of the source frame is exported, and the one place that math
 /// lives. The preview shades everything outside `cropRect`, the renderer
 /// sizes text against it, and the exporter hands it to FFmpeg, so the three
@@ -33,7 +9,7 @@ enum FrameAspect: String, CaseIterable, Identifiable, Sendable {
 /// movement, no zoom. It exists because a landscape clip is not a Story until
 /// it is vertical—see the scope note in DEVELOPING.md before growing it.
 struct Framing: Equatable, Sendable {
-    var aspect: FrameAspect = .original
+    var aspect: FrameAspectChoice = .original
     /// Where the slice sits across the source: 0 is hard left, 1 is hard
     /// right. Normalized, like block centers, so it means the same thing at
     /// any resolution.

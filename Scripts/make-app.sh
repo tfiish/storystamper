@@ -16,7 +16,9 @@ fi
 # about in a second than after a release build.
 ./Scripts/check-style.sh
 
-swift build -c release
+# Warnings stop a release, as a style violation does. A warning that ships
+# is one nobody reads again, which is how three of them reached 2.4.3.
+swift build -c release -Xswiftc -warnings-as-errors
 
 APP="build/StoryStamper.app"
 rm -rf "$APP"

@@ -6,10 +6,11 @@ import SwiftUI
 /// control in it—slider plus readout, segmented pickers, the color rows—has a
 /// width below which it starts wrapping badly.
 ///
-/// Reachable by keyboard as well as by mouse. Sidebar width is the one thing
-/// the app can do that has no menu item, so without this it would be the one
-/// thing a keyboard user could not do at all—and it already had a spoken name,
-/// which made it announce a control that could not then be operated.
+/// Reachable by keyboard as well as by mouse. Sidebar width has no menu item,
+/// like everything else set by dragging, and unlike a slider a divider takes
+/// no keys of its own, so without this it would be the one thing a keyboard
+/// user could not do at all—and it already had a spoken name, which made it
+/// announce a control that could not then be operated.
 struct SidebarSplitter: View {
     @Binding var width: CGFloat
     let range: ClosedRange<CGFloat>
@@ -47,7 +48,12 @@ struct SidebarSplitter: View {
                                 onCommit?()
                             }
                     )
-                    .focusable()
+                    // Keyboard-only, as a system button is. Plainly
+                    // focusable, it was the first control in the window that
+                    // could take focus, so it took focus on every launch, and
+                    // the arrow keys then resized the sidebar rather than
+                    // doing nothing.
+                    .focusable(interactions: .activate)
                     .focused($focused)
                     .focusEffectDisabled()
                     .focusHalo(focused, shape: RoundedRectangle(cornerRadius: Radius.small))

@@ -7,8 +7,8 @@ import Foundation
 /// string, and only the sheet let you select the text—which was backwards,
 /// since FFmpeg's messages are the ones worth pasting into a bug report.
 struct StoryFailure: Equatable {
-    /// Title Case, matching macOS alert convention, and specific where being
-    /// specific helps.
+    /// Title Case, as every alert and sheet title in the app is, the quit
+    /// questions included. Specific where being specific helps.
     let title: String
     /// The whole message, shown selectable.
     let message: String

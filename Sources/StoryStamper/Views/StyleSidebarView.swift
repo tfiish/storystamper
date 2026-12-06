@@ -172,7 +172,7 @@ struct StyleSidebarView: View {
                 // the next click will produce.
                 Menu {
                     Section("Export Size") {
-                        ForEach(ExportResolution.allCases) { choice in
+                        ForEach(ExportResolutionChoice.allCases) { choice in
                             // A toggle rather than a button, for the tick on
                             // the current choice. The second line of text is
                             // the item's subtitle.
@@ -218,7 +218,7 @@ struct StyleSidebarView: View {
     /// On when `choice` is the current size. Turning one on selects it;
     /// turning the current one off does nothing, since there is no third
     /// state to fall back to.
-    private func exportSizeBinding(_ choice: ExportResolution) -> Binding<Bool> {
+    private func exportSizeBinding(_ choice: ExportResolutionChoice) -> Binding<Bool> {
         Binding(
             get: { project.exportResolution == choice },
             set: { isOn in

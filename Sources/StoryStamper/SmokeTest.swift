@@ -5,7 +5,7 @@ import Foundation
 ///     StoryStamper --smoke-export input.mp4 output.mp4 ["Story text"]
 ///                  [--source-resolution] [--story-frame[=position]] [--no-text]
 /// Exercises probe, render, and FFmpeg exactly as the UI does. Without
-/// `--source-resolution` the export is fitted to the Story frame, which is
+/// `--source-resolution` the export is fitted to the Story size, which is
 /// what the app itself defaults to.
 ///
 /// `--story-frame` crops to the 9:16 slice the Frame picker offers, centered
@@ -33,7 +33,7 @@ enum SmokeTest {
         let text = arguments.count > flagIndex + 3 && !arguments[flagIndex + 3].hasPrefix("--")
             ? arguments[flagIndex + 3]
             : "Smoke test:\nIt's 100% \"working\"—émojis too 🎉"
-        let resolution: ExportResolution = arguments.contains("--source-resolution") ? .source : .story
+        let resolution: ExportResolutionChoice = arguments.contains("--source-resolution") ? .source : .story
 
         let stampText = !arguments.contains("--no-text")
 

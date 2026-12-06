@@ -96,7 +96,7 @@ enum Opacity {
     static let rule: Double = 0.5
     /// Border on a control sitting against the window background.
     static let border: Double = 0.3
-    /// Selection ring around the active block.
+    /// Selection ring: around the active block, and around the chosen swatch.
     static let ring: Double = 0.8
     /// Halo marking keyboard focus. Deliberately softer than `ring`, so focus
     /// and selection never read as the same thing on the same control.

@@ -65,7 +65,7 @@ struct VideoInfo: Sendable {
             case .unreadable(let detail):
                 return "The video could not be opened: \(detail)"
             case .unsupportedType:
-                return "Please choose an MP4, MOV, or M4V video."
+                return "Upload a video: MP4, MOV, or M4V."
             }
         }
 

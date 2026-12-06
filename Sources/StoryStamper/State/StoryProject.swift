@@ -324,7 +324,7 @@ final class StoryProject {
         video.map { framing.crops($0.displaySize) } ?? false
     }
 
-    var frameAspect: FrameAspect {
+    var frameAspect: FrameAspectChoice {
         get { framing.aspect }
         set {
             guard newValue != framing.aspect else { return }
@@ -499,7 +499,7 @@ final class StoryProject {
     private func persistSelectedStyle() {
         let style = selectedBlock.style
         guard style != lastSavedStyle else { return }
-        SettingsStore.save(style)
+        SettingsStore.save(style: style)
         lastSavedStyle = style
     }
 

@@ -116,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if project.isExporting {
             guard confirm(
-                title: "Quit while an export is running?",
+                title: "Quit While an Export Is Running?",
                 message: "The export will be canceled, and the partly encoded file discarded. Nothing will be written to the destination you chose.",
                 confirmTitle: "Cancel Export and Quit"
             ) else {

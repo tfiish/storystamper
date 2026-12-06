@@ -117,7 +117,7 @@ struct SourceSidebarView: View {
                 GlyphPicker(
                     title: "Frame",
                     selection: $project.frameAspect,
-                    items: FrameAspect.allCases,
+                    items: FrameAspectChoice.allCases,
                     name: { $0.displayName }
                 ) { aspect in
                     Image(systemName: aspect.symbolName)
