@@ -184,6 +184,7 @@ final class StoryProject {
     /// dragging the Size slider is one Command-Z rather than ninety.
     private enum UndoGroup: Equatable {
         case style(UUID)
+        case background(UUID)
         case placement(UUID)
         case framePosition
     }
@@ -266,7 +267,13 @@ final class StoryProject {
         var group: UndoGroup?
         var actionName = ""
         for (old, new) in zip(oldBlocks, blocks) where old != new {
-            if old.style != new.style {
+            if old.style != new.style, old.style.differsOnlyInBackground(from: new.style) {
+                // Named for the section the edit was made in. The background
+                // lives in the same style value as the text, so without this
+                // its slider read "Undo Text Style" from under Text Background.
+                group = .background(new.id)
+                actionName = "Text Background"
+            } else if old.style != new.style {
                 group = .style(new.id)
                 actionName = "Text Style"
             } else if old.center != new.center {

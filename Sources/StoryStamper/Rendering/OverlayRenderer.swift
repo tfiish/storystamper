@@ -10,9 +10,15 @@ import UniformTypeIdentifiers
 enum OverlayRenderer {
     /// The text block may occupy at most this fraction of the frame's width.
     static let maxWidthFraction: CGFloat = 0.92
-    /// Style sizes are authored against the 1080-wide Story size and scaled to
-    /// the frame being drawn, so "size 72" looks the same on 1080p and 4K footage
+    /// Style sizes are authored against a 1080-wide frame and scaled to the
+    /// frame being drawn, so "size 72" looks the same on 1080p and 4K footage
     /// instead of rendering half as large on the latter.
+    ///
+    /// A unit for text sizes, not a resolution. It is 1080 for the same reason
+    /// the Story size is, and is deliberately independent of it: text is a
+    /// fixed share of the frame, so it looks the same in the preview, in a
+    /// 1080p export, and in an Original Quality one. The export size changes
+    /// how many pixels there are, never how the text looks.
     static let referenceNarrowSide: CGFloat = 1080
     /// Extra transparent margin around the text so glyphs never clip at the
     /// bitmap edge; visually part of the padding.

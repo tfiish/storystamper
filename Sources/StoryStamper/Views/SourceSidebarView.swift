@@ -13,6 +13,11 @@ struct SourceSidebarView: View {
                 previewSection
             }
             .formStyle(.grouped)
+            // A Form scrolls, and by default it rubber-bands even when
+            // everything already fits, so the panel moved under a trackpad
+            // swipe with nothing to show for it. It scrolls only when there is
+            // more than the window holds.
+            .scrollBounceBehavior(.basedOnSize)
 
             themeSection
             footer
@@ -72,7 +77,7 @@ struct SourceSidebarView: View {
                 // this already carries the call to action, and two differently
                 // styled buttons that open a video, on screen at once, read as
                 // two different things.
-                Text("No video loaded")
+                Text("No video open")
                     .foregroundStyle(.secondary)
             }
         }

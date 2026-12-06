@@ -14,7 +14,10 @@ enum ExportResolutionChoice: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    /// The narrow side of the Story size.
+    /// The narrow side of the Story size, in pixels. Independent of
+    /// `OverlayRenderer.referenceNarrowSide`, which is also 1080: changing
+    /// this changes how many pixels an export has, never how large its text
+    /// looks.
     private static let storyNarrowSide: CGFloat = 1080
 
     /// The choice as the Export button's menu and the File menu name it.

@@ -180,7 +180,9 @@ enum VideoExporter {
         args += ["-filter_complex", filter, "-map", "[v]"]
 
         if hasAudio {
-            // The first audio stream only, which is the one the probe judged.
+            // The first audio stream only, assumed to be the one the probe
+            // judged. The probe asks AVFoundation for its first audio track,
+            // and nothing ties FFmpeg's track order to AVFoundation's.
             // A recent iPhone records a second, spatial track (`apac`) beside
             // the stereo AAC; FFmpeg cannot name its codec, and mapping every
             // audio stream handed MP4 one it refuses to write a header for.

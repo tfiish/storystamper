@@ -1,10 +1,10 @@
-# Developing Story Stamper
+# Developing StoryStamper
 
 Purpose of this document: everything needed to build, test, and modify the app. The [README](README.md) covers what the app does; this covers how the code is organized and verified.
 
 ## Rule zero: this app is lightweight
 
-**Story Stamper's single most important property is that it is fast.** Fast to open, fast to type a caption into, fast to export. That is the entire reason it exists—the workflow it replaces is moving a clip onto a phone and back, and any version of this app that feels heavy is not worth using instead.
+**StoryStamper's single most important property is that it is fast.** Fast to open, fast to type a caption into, fast to export. That is the entire reason it exists—the workflow it replaces is moving a clip onto a phone and back, and any version of this app that feels heavy is not worth using instead.
 
 **If a change would substantially slow down launch, editing, or export, it should not be implemented.** Not behind a setting, not "just for power users", not with a loading spinner to cover it. Reject it. This outranks every other consideration in this document, including consistency, completeness, and features that would be nice to have.
 
@@ -145,7 +145,7 @@ Sources/StoryStamper/
 - **User text never touches a shell or a filter string.** FFmpeg receives an argument array via `Process`, and the text itself only exists rasterized inside a PNG. Keep it that way when touching export code.
 - **Rotation:** FFmpeg auto-rotates input before the filter graph, and the `sidedata=mode=delete:type=DISPLAYMATRIX` filter strips the stale rotation side data FFmpeg 7 would otherwise copy into the output. Removing that filter reintroduces a double-rotation bug on phone footage.
 - **Font size and padding are authored against a 1080-wide frame** and multiplied by `min(width, height) / 1080` in `OverlayRenderer.scaled(_:for:)`. Window size never affects them; video resolution scales them proportionally so a setting looks the same on 1080p and 4K.
-- **Only the first audio stream is mapped** (`0:a:0?`), the same one `VideoInfo` probes. iPhone clips with spatial audio carry a second `apac` track that FFmpeg reads as codec `none`; mapping all audio (`0:a?`) makes the MP4 muxer refuse to write a header, and the whole export fails.
+- **Only the first audio stream is mapped** (`0:a:0?`), assumed to be the same one `VideoInfo` probes. AVFoundation and FFmpeg each order a file's tracks themselves and nothing ties the two orders together; they agree on every file seen so far, but that is observation, not a guarantee. iPhone clips with spatial audio carry a second `apac` track that FFmpeg reads as codec `none`; mapping all audio (`0:a?`) makes the MP4 muxer refuse to write a header, and the whole export fails.
 - **Exports default to the Story size.** `ExportResolutionChoice.story` fits the narrow side to 1080 and never upscales. On the 4K fixture this is 40 MB in 16 s against 99 MB in 21 s, for a destination that serves 1080 × 1920 either way. `.source` is the other choice in the Export button's menu, and in File > Export Size; the button's label always names the current one.
 - **Export prefers `h264_videotoolbox`.** `FFmpegService.supportsVideoToolbox` probes `ffmpeg -encoders` per export (about 30 ms) and `VideoExporter` falls back to libx264 `veryfast` when it is missing. On a 38-second 4K clip this is the difference between roughly 20 seconds and over ten minutes, so do not "simplify" it back to a single software encoder.
 - **Nothing is written to the user's chosen destination until the encode succeeds.** FFmpeg writes into `ExportScratch`, and `VideoExporter.install` moves the finished file into place. A cancel, a failure, or a quit therefore leaves no truncated MP4 behind. Do not "simplify" this by pointing FFmpeg at the destination.
@@ -183,7 +183,7 @@ Bump `CFBundleShortVersionString` and `CFBundleVersion` in `Support/Info.plist`,
 Then tag it, and push the tag:
 
 ```bash
-git tag -a 2.1.3 -m "Story Stamper 2.1.3"
+git tag -a 2.1.3 -m "StoryStamper 2.1.3"
 ```
 
 ```bash
@@ -195,7 +195,7 @@ The tag name is the bare version, no `v` prefix, matching `CFBundleShortVersionS
 **The tag is not the release.** A tag puts the version under the repository's Tags tab and nowhere else; the Releases page lists published releases, which are a separate thing you have to create. Tagging alone leaves that page empty—which is exactly what happened between 2.0.0 and 2.1.2, when this section claimed otherwise. Publish the release from the changelog entry you just wrote:
 
 ```bash
-gh release create 2.1.3 --title "Story Stamper 2.1.3" --notes "$(awk '/^## 2\.1\.3/{f=1;next} /^## /{f=0} f' CHANGELOG.md)"
+gh release create 2.1.3 --title "StoryStamper 2.1.3" --notes "$(awk '/^## 2\.1\.3/{f=1;next} /^## /{f=0} f' CHANGELOG.md)"
 ```
 
 `make-app.sh --install` prints these two commands whenever the installed version has no matching tag, so the reminder arrives at the moment you need it rather than living only here. It warns and does not fail, unlike `check-style.sh`: installing a build mid-development is not a release.
@@ -265,12 +265,17 @@ One action, one name, wherever it is reached from—the control, the menu item, 
 | Empty a block, keeping it | **Clear Text** |
 | Select one | **Select Block 1** |
 | Choose what part of the video is kept | **Frame**, and **Frame Position** for the slider's undo step |
+| Change the font, size, alignment, or text color | **Text Style** (the undo step) |
+| Change anything under Text Background | **Text Background** (the undo step) |
+| Drag a block, or move it with the arrow keys | **Move Block** (the undo step) |
 | Export | **Export Video** in the menu and the save panel. The button swaps the noun for the size it will use: **Export (1080p)** or **Export (Original Quality)** |
 | Choose the size an export is made at | **Export Size** |
 
 **No trailing ellipses.** The platform convention would put one on every command that opens a panel, and several of this app's dozen commands do. A screen of trailing dots reads as noise rather than as a promise, so the convention is declined deliberately—not overlooked. An audit that rediscovers this should leave it alone.
 
 The object is a **block**: Title Case in a control label or menu item, lowercase in a sentence. Not "text block"—the section is already called Story Text and the menu is already called Text, so the noun was carrying the word twice. Instagram's **Story** is capitalized, always, including in *Story text*.
+
+The app is **StoryStamper**: one word, no space, everywhere—the menu bar, the window title, About, the docs, release titles, and tag messages.
 
 Every alert and sheet title is Title Case, questions included: **Could Not Open Video**, **Export Complete**, **Quit While an Export Is Running?** A title is a label, not a sentence, even when it ends in a question mark.
 

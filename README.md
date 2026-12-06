@@ -1,12 +1,12 @@
-# Story Stamper
+# StoryStamper
 
 A single-purpose macOS utility: drop in a vertical video, type up to three short blocks of Instagram Story-style text, position them by dragging, and export a new MP4 with the text permanently burned into the pixels. Drop in a horizontal video instead and it also crops it to vertical, keeping whichever slice you pick—with text on it or without.
 
-![The Story Stamper window in dark mode: a vertical video fills the center of the window with two text blocks placed over it, the video and preview controls sit in a panel on the left, and the Story text and styling controls on the right.](docs/images/main-window.jpg)
+![The StoryStamper window in dark mode: a vertical video fills the center of the window with two text blocks placed over it, the video and preview controls sit in a panel on the left, and the Story text and styling controls on the right.](docs/images/main-window.jpg)
 
 ## What it's for
 
-Story Stamper exists for one workflow: stamping a video with text before you schedule it to your Instagram Story from Meta Business Suite. Scheduling tools let you upload a video, but not add Story-style text to it, so the usual workaround is to move the clip onto a phone, add text in the Instagram app, save it back, and pull it off again. This skips all of that. It adds text, crops a horizontal clip to a vertical one when it has to, and stops there—no trimming, no filters, no stickers. It is extremely lightweight, and intentionally feature-poor, to allow you to quickly process a batch of videos in this one specific way.
+StoryStamper exists for one workflow: stamping a video with text before you schedule it to your Instagram Story from Meta Business Suite. Scheduling tools let you upload a video, but not add Story-style text to it, so the usual workaround is to move the clip onto a phone, add text in the Instagram app, save it back, and pull it off again. This skips all of that. It adds text, crops a horizontal clip to a vertical one when it has to, and stops there—no trimming, no filters, no stickers. It is extremely lightweight, and intentionally feature-poor, to allow you to quickly process a batch of videos in this one specific way.
 
 ## How you're meant to use it
 
@@ -14,7 +14,7 @@ This is not a downloadable installer, and it is not a command-line tool. You clo
 
 ## Privacy
 
-Story Stamper collects nothing, sends nothing, and needs no account. This is verifiable in the source, not just a promise:
+StoryStamper collects nothing, sends nothing, and needs no account. This is verifiable in the source, not just a promise:
 
 - **No networking of any kind.** The app contains no HTTP client and no sockets, and never makes a request. The only URL anywhere in it is the link to this repository in the About box, which opens in your browser if you click it. It imports only Apple's own frameworks and has zero third-party dependencies ([Package.swift](Package.swift) declares none).
 - **No analytics, telemetry, crash reporting, or update checks.**
@@ -42,9 +42,9 @@ git clone https://github.com/tfiish/storystamper.git
 cd storystamper && ./Scripts/make-app.sh --install
 ```
 
-That compiles a release build, assembles `StoryStamper.app`, generates its icon, signs it, and copies it to `/Applications`. When it finishes, Story Stamper is in Finder, Spotlight, and Launchpad like any other app—double-click it, or drag it to your Dock.
+That compiles a release build, assembles `StoryStamper.app`, generates its icon, signs it, and copies it to `/Applications`. When it finishes, StoryStamper is in Finder, Spotlight, and Launchpad like any other app—double-click it, or drag it to your Dock.
 
-![The Story Stamper icon in the macOS Dock, between two other app icons: a pink and purple rounded square holding two white bars, like lines of text.](docs/images/app-icon.png)
+![The StoryStamper icon in the macOS Dock, between two other app icons: a pink and purple rounded square holding two white bars, like lines of text.](docs/images/app-icon.png)
 
 Because you compiled it yourself, macOS raises no Gatekeeper warning. (A `.app` copied from someone else's Mac would, since these builds are ad-hoc signed rather than notarized; the recipient would need to right-click → Open once.) Rerun the same command any time you change the code, and no Apple Developer account is required at any point.
 

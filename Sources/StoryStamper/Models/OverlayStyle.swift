@@ -56,4 +56,16 @@ struct OverlayStyle: Codable, Hashable, Sendable {
     private static func clamp(_ value: Double, to range: ClosedRange<Double>) -> Double {
         min(max(value, range.lowerBound), range.upperBound)
     }
+
+    /// Whether everything that differs from `other` is set under Text
+    /// Background—on or off, color, opacity, and padding—so an undo step can
+    /// be named for the section the edit came from.
+    func differsOnlyInBackground(from other: OverlayStyle) -> Bool {
+        var aligned = self
+        aligned.backgroundEnabled = other.backgroundEnabled
+        aligned.backgroundColor = other.backgroundColor
+        aligned.backgroundOpacity = other.backgroundOpacity
+        aligned.padding = other.padding
+        return aligned == other
+    }
 }

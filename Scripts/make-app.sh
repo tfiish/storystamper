@@ -69,9 +69,9 @@ $VERSION is not tagged. If this build is the release, the tag and the
 release are both still to do—the tag alone puts nothing on the Releases
 page, which is how the versions above went missing:
 
-    git tag -a $VERSION -m "Story Stamper $VERSION"
+    git tag -a $VERSION -m "StoryStamper $VERSION"
     git push origin main --follow-tags
-    gh release create $VERSION --title "Story Stamper $VERSION" --notes "\$(awk '/^## $VERSION_RE/{f=1;next} /^## /{f=0} f' CHANGELOG.md)"
+    gh release create $VERSION --title "StoryStamper $VERSION" --notes "\$(awk '/^## $VERSION_RE/{f=1;next} /^## /{f=0} f' CHANGELOG.md)"
 NOTICE
     fi
 fi

@@ -2,6 +2,15 @@
 
 Purpose of this document: a human-readable record of user-visible changes per version. Newest first.
 
+## 2.4.8—2026-12-05
+
+- **The app is called StoryStamper everywhere**, one word: the app menu, Hide and Quit, the window title, About, the quit question, and the docs. The bundle used to carry both spellings.
+- **The sidebars stay put when there is nothing to scroll to.** Each used to rubber-band under a trackpad swipe even when everything already fitted; now they scroll only when the window is too short to show them whole.
+- **Undo names the Text Background section.** Changing the background's color, opacity, padding, or turning it off used to read "Undo Text Style"; it now reads "Undo Text Background".
+- **The empty sidebar says "No video open"**, matching Open Video.
+- **The Return (Enter) choice on Export Complete stays on one line** at any sheet width.
+- Nothing else looks different. Underneath, the comments say outright that text size and export size are independent—text is always the same share of the frame, and the export size only changes how many pixels there are—and the docs say the audio track the exporter keeps is assumed, not guaranteed, to be the one the probe checked.
+
 ## 2.4.7—2026-12-05
 
 - **No blue line beside the style sidebar at launch.** The divider you drag to resize the sidebar was the first control in the window that could take keyboard focus, so it took focus every time the app opened and drew its focus ring. It now takes focus only from Tab, the way a system button does, and the arrow keys no longer resize the sidebar until you have tabbed to it.

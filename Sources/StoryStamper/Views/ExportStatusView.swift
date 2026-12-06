@@ -62,6 +62,10 @@ struct ExportStatusView: View {
                 .font(.appSmall)
                 .controlSize(.small)
                 .foregroundStyle(.secondary)
+                // One line, always: a label stranded above its own radio
+                // pair reads as two settings. At small size the row is well
+                // under the narrowest sheet, so holding it costs nothing.
+                .fixedSize()
             }
         }
         .sheetChrome()

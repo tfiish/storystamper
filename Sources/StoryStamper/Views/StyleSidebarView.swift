@@ -26,6 +26,11 @@ struct StyleSidebarView: View {
                 backgroundSection.disabled(noVideo)
             }
             .formStyle(.grouped)
+            // A Form scrolls, and by default it rubber-bands even when
+            // everything already fits, so the panel moved under a trackpad
+            // swipe with nothing to show for it. It scrolls only when there is
+            // more than the window holds.
+            .scrollBounceBehavior(.basedOnSize)
 
             exportFooter
         }
