@@ -2,7 +2,7 @@
 
 A single-purpose macOS utility: drop in a vertical video, type up to three short blocks of Instagram Story-style text, position them by dragging, and export a new MP4 with the text permanently burned into the pixels. Drop in a horizontal video instead and it also crops it to vertical, keeping whichever slice you pick—with text on it or without.
 
-![The StoryStamper window in dark mode: a vertical video fills the center of the window with two text blocks placed over it, the video and preview controls sit in a panel on the left, and the Story text and styling controls on the right.](docs/images/main-window.jpg)
+![The StoryStamper window in dark mode: a vertical video fills the center of the window with two text blocks placed over it, the video and preview controls sit in a panel on the left, and the Story text and styling controls on the right.](docs/images/main-window.webp)
 
 ## What it's for
 
